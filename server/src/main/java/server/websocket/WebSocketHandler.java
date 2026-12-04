@@ -11,7 +11,7 @@ import websocket.commands.UserGameCommand;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
-    private final ConnectionManager connections = new ConnectionManager();
+    private final WebSocketGameManager connections = new WebSocketGameManager();
 
     @Override
     public void handleConnect(WsConnectContext ctx) {
@@ -25,9 +25,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
             switch (command.getCommandType()) {
                 case CONNECT -> System.out.println("Connected");
-                 case MAKE_MOVE -> System.out.println("Made Move");
-                 case LEAVE -> System.out.println("Leaving");
-                 case RESIGN -> System.out.println("Resigning");
+                case MAKE_MOVE -> System.out.println("Made Move");
+                case LEAVE -> System.out.println("Leaving");
+                case RESIGN -> System.out.println("Resigning");
             }
         } catch (Exception e) {
             e.printStackTrace();
