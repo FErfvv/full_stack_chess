@@ -6,6 +6,7 @@ import io.javalin.*;
 import io.javalin.http.Context;
 import model.AuthData;
 import model.responses.GameListResponseData;
+import server.websocket.WebSocketHandler;
 
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,10 @@ import java.util.Objects;
 public class Server {
 
     private final Javalin javalin;
+    private final WebSocketHandler webSocketHandler = new WebSocketHandler();
 
     public Server() {
+
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
         javalin.post("/user", Server::register);
         javalin.post("/session", Server::login);
@@ -26,12 +29,9 @@ public class Server {
         javalin.get("/game", Server::listGames);
         javalin.put("/game", Server::joinGame);
         javalin.ws("/ws", ws -> {
-            ws.onConnect(ctx -> {
-                ctx.enableAutomaticPings();
-                System.out.println("WebSocket connected");
-            });
-            ws.onMessage(ctx -> ctx.send("WebSocket response: " + ctx.message()));
-            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
         });
 
         javalin.exception(BasicResponseException.class, this::exceptionHandler);
@@ -98,10 +98,6 @@ public class Server {
 
     public void stop() {
         javalin.stop();
-    }
-
-    public void webSocket(Context ctx) {
-
     }
 
 
