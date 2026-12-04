@@ -25,6 +25,15 @@ public class Server {
         javalin.delete("/db", Server::clear);
         javalin.get("/game", Server::listGames);
         javalin.put("/game", Server::joinGame);
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(ctx -> {
+                ctx.enableAutomaticPings();
+                System.out.println("WebSocket connected");
+            });
+            ws.onMessage(ctx -> ctx.send("WebSocket response: " + ctx.message()));
+            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+        });
+
         javalin.exception(BasicResponseException.class, this::exceptionHandler);
 
         // Register your endpoints and exception handlers here.
@@ -89,6 +98,10 @@ public class Server {
 
     public void stop() {
         javalin.stop();
+    }
+
+    public void webSocket(Context ctx) {
+
     }
 
 
