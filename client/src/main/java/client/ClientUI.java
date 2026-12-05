@@ -59,6 +59,8 @@ public class ClientUI {
             switch (state) {
                 case SIGNEDOUT -> System.out.print("(Signed Out) >> ");
                 case SIGNEDIN -> System.out.print("(Signed In) >> ");
+                case PLAYINGGAME -> System.out.print("(Playing) >> ");
+                case OBSERVING -> System.out.print("(Observing) >> ");
             }
 
             String input = scanner.nextLine();
@@ -72,11 +74,21 @@ public class ClientUI {
                     continue;
                 }
                 handlePreLogin(cmd, params);
-            } else {
+            } else if (state == State.SIGNEDIN) {
                 if (isInvalidCommand(cmd, params, POST_LOGIN_CMDS)) {
                     continue;
                 }
                 handlePostLogin(cmd, params);
+            } else if (state == State.PLAYINGGAME) {
+                if (isInvalidCommand(cmd, params, GAME_CMDS)) {
+                    continue;
+                }
+                handlePlayingGame(cmd, params);
+            } else if (state == State.OBSERVING) {
+                if (isInvalidCommand(cmd, params, OBSERVE_CMDS)) {
+                    continue;
+                }
+                handleObservingGame(cmd, params);
             }
         }
     }
@@ -127,12 +139,14 @@ public class ClientUI {
                             ChessGame.TeamColor.WHITE :
                             ChessGame.TeamColor.BLACK;
                     System.out.print(ClientGuiMap.renderGame(game, teamColor, String.format("Playing as player %s", teamColor)));
+                    state = State.PLAYINGGAME;
                     break;
                 case "observe":
                     GameListResponseData gameData = commandHandler.observeGame(params);
                     System.out.print(ClientGuiMap.renderGame(new ChessGame(),
                             ChessGame.TeamColor.WHITE,
                             String.format("Observing game: %s", gameData.gameName())));
+                    state = State.OBSERVING;
                     break;
                 case "create":
                     commandHandler.createGame(params);
@@ -144,8 +158,32 @@ public class ClientUI {
         }
     }
 
-    private void handlePlayingGame() {
+    private void handlePlayingGame(String command, String[] params) {
+        switch (command) {
+            case "redraw":
+                break;
+            case "move":
+                break;
+            case "leave":
+                state = State.SIGNEDIN;
+                break;
+            case "resign":
+                break;
+            case "highlight":
+                break;
+            case "help":
+                break;
+        }
+    }
 
+    private void handleObservingGame(String command, String[] params) {
+        switch (command) {
+            case "leave":
+                state = State.SIGNEDIN;
+                break;
+            case "help":
+                break;
+        }
     }
 
     private void help() {
