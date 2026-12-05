@@ -57,6 +57,30 @@ public class ClientGuiMap {
                 EscapeSequences.RESET_TEXT_COLOR);
     }
 
+    public static String playingGameHelp() {
+        return String.format("""
+                        %sredraw%s - the chess board
+                        %sleave%s - the game
+                        %smove <START> <END>%s - a piece
+                        %sresign%s - the game
+                        %shighlight <POSITION>%s - legal moves
+                        %shelp%s - with possible commands%s
+                        """,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.RESET_TEXT_COLOR);
+    }
+
     public static String loggedOutMessage() {
         return String.format("%sThank you for playing! Come again soon.%s\n",
                 EscapeSequences.SET_TEXT_COLOR_GREEN,

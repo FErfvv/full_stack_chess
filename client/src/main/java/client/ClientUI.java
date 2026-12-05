@@ -34,6 +34,15 @@ public class ClientUI {
             entry("help", 0)
     );
 
+    private static final Map<String, Integer> GAME_CMDS = Map.ofEntries(
+            entry("redraw", 3),
+            entry("move", 2),
+            entry("leave", 0),
+            entry("resign", 0),
+            entry("help", 0),
+            entry("highlight", 0)
+    );
+
     public ClientUI(String url) {
         commandHandler = new CommandHandler(url);
     }
@@ -124,16 +133,21 @@ public class ClientUI {
                     commandHandler.createGame(params);
                     System.out.print(ClientGuiMap.gameCreated());
                     break;
-
             }
         } catch (BasicResponseException e) {
             System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
         }
     }
 
+    private void handlePlayingGame() {
+
+    }
+
     private void help() {
         if (state == State.SIGNEDOUT) {
             System.out.println(ClientGuiMap.loggedOutHelp());
+        } else if (state == State.PLAYINGGAME) {
+            System.out.println(ClientGuiMap.playingGameHelp());
         } else {
             System.out.println(ClientGuiMap.loggedInHelp());
         }
