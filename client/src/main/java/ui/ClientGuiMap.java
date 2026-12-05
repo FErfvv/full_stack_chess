@@ -81,6 +81,18 @@ public class ClientGuiMap {
                 EscapeSequences.RESET_TEXT_COLOR);
     }
 
+    public static String observingHelp() {
+        return String.format("""
+                        %sleave%s - the game
+                        %shelp%s - with possible commands%s
+                        """,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
+                EscapeSequences.RESET_TEXT_COLOR);
+    }
+
     public static String loggedOutMessage() {
         return String.format("%sThank you for playing! Come again soon.%s\n",
                 EscapeSequences.SET_TEXT_COLOR_GREEN,

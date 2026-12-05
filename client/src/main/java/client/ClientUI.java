@@ -35,12 +35,17 @@ public class ClientUI {
     );
 
     private static final Map<String, Integer> GAME_CMDS = Map.ofEntries(
-            entry("redraw", 3),
+            entry("redraw", 0),
             entry("move", 2),
             entry("leave", 0),
             entry("resign", 0),
             entry("help", 0),
             entry("highlight", 0)
+    );
+
+    private static final Map<String, Integer> OBSERVE_CMDS = Map.ofEntries(
+            entry("leave", 0),
+            entry("help", 0)
     );
 
     public ClientUI(String url) {
@@ -148,6 +153,8 @@ public class ClientUI {
             System.out.println(ClientGuiMap.loggedOutHelp());
         } else if (state == State.PLAYINGGAME) {
             System.out.println(ClientGuiMap.playingGameHelp());
+        } else if (state == State.OBSERVING) {
+            System.out.println(ClientGuiMap.observingHelp());
         } else {
             System.out.println(ClientGuiMap.loggedInHelp());
         }
