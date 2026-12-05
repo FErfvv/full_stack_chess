@@ -3,5 +3,7 @@ package client;
 public enum State {
     SIGNEDOUT,
     SIGNEDIN,
-    QUIT
+    QUIT,
+    PLAYINGGAME,
+    OBSERVING
 }
