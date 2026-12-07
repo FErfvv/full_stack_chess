@@ -7,6 +7,7 @@ import model.ErrorResponseMessage;
 import model.responses.GameListResponseData;
 import model.responses.ListGamesResponse;
 import ui.ClientGuiMap;
+import websocket.messages.ServerMessage;
 
 import java.util.*;
 
@@ -48,8 +49,8 @@ public class ClientUI {
             entry("help", 0)
     );
 
-    public ClientUI(String url) {
-        commandHandler = new CommandHandler(url);
+    public ClientUI(String url) throws BasicResponseException {
+        commandHandler = new CommandHandler(url, this);
     }
 
     public void run() throws BasicResponseException {
@@ -61,6 +62,7 @@ public class ClientUI {
                 case SIGNEDIN -> System.out.print("(Signed In) >> ");
                 case PLAYINGGAME -> System.out.print("(Playing) >> ");
                 case OBSERVING -> System.out.print("(Observing) >> ");
+                case WAITING_FOR_PLAYER -> System.out.print("(Waiting for Opponent to Join) >> ");
             }
 
             String input = scanner.nextLine();
@@ -84,7 +86,7 @@ public class ClientUI {
                     continue;
                 }
                 handlePlayingGame(cmd, params);
-            } else if (state == State.OBSERVING) {
+            } else { // While the player is in waiting state, the UI acts as if they are observing
                 if (isInvalidCommand(cmd, params, OBSERVE_CMDS)) {
                     continue;
                 }
@@ -146,7 +148,7 @@ public class ClientUI {
                     System.out.print(ClientGuiMap.renderGame(new ChessGame(),
                             ChessGame.TeamColor.WHITE,
                             String.format("Observing game: %s", gameData.gameName())));
-                    state = State.OBSERVING;
+                    state = State.WAITING_FOR_PLAYER;
                     break;
                 case "create":
                     commandHandler.createGame(params);
@@ -191,10 +193,11 @@ public class ClientUI {
             System.out.println(ClientGuiMap.loggedOutHelp());
         } else if (state == State.PLAYINGGAME) {
             System.out.println(ClientGuiMap.playingGameHelp());
-        } else if (state == State.OBSERVING) {
-            System.out.println(ClientGuiMap.observingHelp());
-        } else {
+        } else if (state == State.SIGNEDIN) {
             System.out.println(ClientGuiMap.loggedInHelp());
+        } else {
+            // Help while waiting for another player uses observes help commmands.
+            System.out.println(ClientGuiMap.observingHelp());
         }
     }
 
@@ -207,6 +210,14 @@ public class ClientUI {
             return true;
         }
         return false;
+    }
+
+    public State getState() {
+        return state;
+    }
+
+    public void setState(State state) {
+
     }
 
 }
