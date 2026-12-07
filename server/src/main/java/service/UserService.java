@@ -48,14 +48,14 @@ public final class UserService {
     }
 
     public void logout(AuthRequest logoutRequest) throws UnauthorizedException, DataAccessException {
-        String username = checkAuth(logoutRequest.authToken());
+        String username = checkAuth(logoutRequest);
         if (!myDataAccess.deleteAuth(new AuthData(username, logoutRequest.authToken()))) {
             throw new DataAccessException("problem while deleting auth token");
         }
     }
 
     public int createGame(AuthRequest authRequest, NewGameRequest gameRequest) throws UnauthorizedException, DataAccessException {
-        checkAuth(authRequest.authToken());
+        checkAuth(authRequest);
         GameData newGame = myDataAccess.createGame(gameRequest.gameName());
         return newGame.gameID();
     }
@@ -65,7 +65,7 @@ public final class UserService {
             ColorTakenException,
             NoGameException,
             BadRequestException, DataAccessException {
-        String username = checkAuth(authRequest.authToken());
+        String username = checkAuth(authRequest);
         UserData user = myDataAccess.getUser(username);
         GameData targetGame = myDataAccess.getGame(joinGameRequest.gameID());
         if (targetGame == null) {
@@ -92,15 +92,27 @@ public final class UserService {
     }
 
     public List<GameListResponseData> listGames(AuthRequest authRequest) throws UnauthorizedException, DataAccessException {
-        checkAuth(authRequest.authToken());
+        checkAuth(authRequest);
         return myDataAccess.listGames();
     }
 
-    public String checkAuth(String authToken) throws UnauthorizedException, DataAccessException {
-        String username = myDataAccess.getAuth(authToken);
+    public String checkAuth(AuthRequest authRequest) throws UnauthorizedException, DataAccessException {
+        String username = myDataAccess.getAuth(authRequest.authToken());
         if (username == null) {
             throw new UnauthorizedException("unauthorized");
         }
         return username;
+    }
+
+    public ChessGame.TeamColor checkTeamColor(AuthRequest authRequest, String username) throws UnauthorizedException, DataAccessException {
+        List<GameListResponseData> gameList = this.listGames(authRequest);
+        for (GameListResponseData game : gameList) {
+            if (Objects.equals(game.blackUsername(), username)) {
+                return ChessGame.TeamColor.BLACK;
+            } else if (Objects.equals(game.whiteUsername(), username)) {
+                return ChessGame.TeamColor.WHITE;
+            }
+        }
+        return null;
     }
 }

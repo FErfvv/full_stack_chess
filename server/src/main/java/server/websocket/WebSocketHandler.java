@@ -3,12 +3,15 @@ package server.websocket;
 import com.google.gson.Gson;
 import exceptions.DataAccessException;
 import exceptions.UnauthorizedException;
+import exceptions.WebSocketException;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
+import model.requests.AuthRequest;
+import server.ServerHandler;
 import websocket.commands.UserGameCommand;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
@@ -22,11 +25,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     @Override
-    public void handleMessage(WsMessageContext ctx) throws UnauthorizedException, DataAccessException {
-        
+    public void handleMessage(WsMessageContext ctx) throws UnauthorizedException, DataAccessException, WebSocketException {
+
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
+        AuthRequest authRequest = new AuthRequest(command.getAuthToken());
+        String username = ServerHandler.USER_SERVICE.checkAuth(authRequest);
+
         switch (command.getCommandType()) {
-            case CONNECT -> connections.addPlayerSessionToGame(command, ctx.session);
+            case CONNECT -> connections.addPlayerSessionToGame(authRequest, username, ctx.session);
             case MAKE_MOVE -> System.out.println("Made Move");
             case LEAVE -> System.out.println("Leaving");
             case RESIGN -> System.out.println("Resigning");
