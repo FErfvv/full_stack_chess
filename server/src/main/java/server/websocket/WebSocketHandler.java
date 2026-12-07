@@ -32,10 +32,22 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String username = ServerHandler.USER_SERVICE.checkAuth(authRequest);
 
         switch (command.getCommandType()) {
-            case CONNECT -> connections.addPlayerSessionToGame(authRequest, username, ctx.session);
-            case MAKE_MOVE -> System.out.println("Made Move");
-            case LEAVE -> System.out.println("Leaving");
-            case RESIGN -> System.out.println("Resigning");
+            case CONNECT: {
+                connections.addPlayerSessionToGame(authRequest, username, ctx.session);
+                break;
+            }
+            case MAKE_MOVE: {
+                System.out.println("Made Move");
+                break;
+            }
+            case LEAVE: {
+                System.out.println("Leaving");
+                break;
+            }
+            case RESIGN: {
+                System.out.println("Resigning");
+                break;
+            }
         }
     }
 

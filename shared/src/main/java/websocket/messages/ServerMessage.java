@@ -1,5 +1,7 @@
 package websocket.messages;
 
+import chess.ChessGame;
+
 import java.util.Objects;
 
 /**
@@ -10,6 +12,7 @@ import java.util.Objects;
  */
 public class ServerMessage {
     ServerMessageType serverMessageType;
+    ChessGame chessGame;
 
     public enum ServerMessageType {
         LOAD_GAME,
@@ -17,8 +20,9 @@ public class ServerMessage {
         NOTIFICATION
     }
 
-    public ServerMessage(ServerMessageType type) {
+    public ServerMessage(ServerMessageType type, ChessGame game) {
         this.serverMessageType = type;
+        this.chessGame = game;
     }
 
     public ServerMessageType getServerMessageType() {

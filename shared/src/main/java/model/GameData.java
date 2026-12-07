@@ -33,6 +33,10 @@ public class GameData {
         this.blackUsername = username;
     }
 
+    public ChessGame chessGame() {
+        return chessGame;
+    }
+
     public GameData(int gameID, String whiteUsername, String blackUsername, String gameName, ChessGame chessGame) {
         this.gameID = gameID;
         this.whiteUsername = whiteUsername;

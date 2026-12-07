@@ -104,15 +104,17 @@ public final class UserService {
         return username;
     }
 
-    public ChessGame.TeamColor checkTeamColor(AuthRequest authRequest, String username) throws UnauthorizedException, DataAccessException {
+    public int getGameWithUser(AuthRequest authRequest, String username) throws UnauthorizedException, DataAccessException {
         List<GameListResponseData> gameList = this.listGames(authRequest);
         for (GameListResponseData game : gameList) {
-            if (Objects.equals(game.blackUsername(), username)) {
-                return ChessGame.TeamColor.BLACK;
-            } else if (Objects.equals(game.whiteUsername(), username)) {
-                return ChessGame.TeamColor.WHITE;
+            if (Objects.equals(game.blackUsername(), username) || Objects.equals(game.whiteUsername(), username)) {
+                return game.gameID();
             }
         }
-        return null;
+        return -1;
+    }
+
+    public GameData getGame(String id) throws DataAccessException {
+        return myDataAccess.getGame(id);
     }
 }
