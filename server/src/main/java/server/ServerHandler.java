@@ -13,7 +13,7 @@ import service.UserService;
 import java.util.List;
 
 public class ServerHandler {
-    private static final DataAccess MY_DATA_ACCESS;
+    public static final DataAccess MY_DATA_ACCESS;
 
     static {
         try {
@@ -23,7 +23,7 @@ public class ServerHandler {
         }
     }
 
-    private static final UserService USER_SERVICE = new UserService(MY_DATA_ACCESS);
+    public static final UserService USER_SERVICE = new UserService(MY_DATA_ACCESS);
     private static final AdminService ADMIN_SERVICE = new AdminService(MY_DATA_ACCESS);
     private static final Gson GSON = new Gson();
 

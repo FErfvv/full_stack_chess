@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public class UserService {
+public final class UserService {
     private final DataAccess myDataAccess;
 
     public UserService(DataAccess myDataAccess) {
@@ -48,19 +48,14 @@ public class UserService {
     }
 
     public void logout(AuthRequest logoutRequest) throws UnauthorizedException, DataAccessException {
-        String username = myDataAccess.getAuth(logoutRequest.authToken());
-        if (username == null) {
-            throw new UnauthorizedException("unauthorized");
-        }
+        String username = checkAuth(logoutRequest.authToken());
         if (!myDataAccess.deleteAuth(new AuthData(username, logoutRequest.authToken()))) {
             throw new DataAccessException("problem while deleting auth token");
         }
     }
 
     public int createGame(AuthRequest authRequest, NewGameRequest gameRequest) throws UnauthorizedException, DataAccessException {
-        if (myDataAccess.getAuth(authRequest.authToken()) == null) {
-            throw new UnauthorizedException("unauthorized");
-        }
+        checkAuth(authRequest.authToken());
         GameData newGame = myDataAccess.createGame(gameRequest.gameName());
         return newGame.gameID();
     }
@@ -70,10 +65,7 @@ public class UserService {
             ColorTakenException,
             NoGameException,
             BadRequestException, DataAccessException {
-        String username = myDataAccess.getAuth(authRequest.authToken());
-        if (username == null) {
-            throw new UnauthorizedException("unauthorized");
-        }
+        String username = checkAuth(authRequest.authToken());
         UserData user = myDataAccess.getUser(username);
         GameData targetGame = myDataAccess.getGame(joinGameRequest.gameID());
         if (targetGame == null) {
@@ -100,9 +92,15 @@ public class UserService {
     }
 
     public List<GameListResponseData> listGames(AuthRequest authRequest) throws UnauthorizedException, DataAccessException {
-        if (myDataAccess.getAuth(authRequest.authToken()) == null) {
+        checkAuth(authRequest.authToken());
+        return myDataAccess.listGames();
+    }
+
+    public String checkAuth(String authToken) throws UnauthorizedException, DataAccessException {
+        String username = myDataAccess.getAuth(authToken);
+        if (username == null) {
             throw new UnauthorizedException("unauthorized");
         }
-        return myDataAccess.listGames();
+        return username;
     }
 }

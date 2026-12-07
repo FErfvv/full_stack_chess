@@ -1,12 +1,15 @@
 package server;
 
 import com.google.gson.Gson;
+import dataaccess.DataAccess;
+import dataaccess.sql.DataBaseDataAccess;
 import exceptions.*;
 import io.javalin.*;
 import io.javalin.http.Context;
 import model.AuthData;
 import model.responses.GameListResponseData;
 import server.websocket.WebSocketHandler;
+import service.UserService;
 
 import java.util.List;
 import java.util.Map;
@@ -14,7 +17,7 @@ import java.util.Objects;
 
 
 public class Server {
-
+    
     private final Javalin javalin;
     private final WebSocketHandler webSocketHandler = new WebSocketHandler();
 
