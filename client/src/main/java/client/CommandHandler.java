@@ -23,20 +23,21 @@ public class CommandHandler {
     private ChessGame currentGame;
     private ClientUI clientUI;
     private WebSocketFacade webSocketFacade;
+    private AuthData authData;
 
     public CommandHandler(String url, ClientUI ui) throws BasicResponseException {
         serverUrl = url;
         facade = new ServerFacade(serverUrl);
-        webSocketFacade = new WebSocketFacade(serverUrl, this);
         clientUI = ui;
+        authData = null;
     }
 
     public void register(String[] params) throws BasicResponseException {
-        facade.register(params);
+        authData = facade.register(params);
     }
 
     public void login(String[] params) throws BasicResponseException {
-        facade.login(params);
+        authData = facade.login(params);
     }
 
     public void logout() throws BasicResponseException {
@@ -67,6 +68,8 @@ public class CommandHandler {
         String playerColor = params[1].toUpperCase();
         facade.joinGame(playerColor, Integer.toString(gameId));
         currentGame = new ChessGame();
+        webSocketFacade = new WebSocketFacade(serverUrl, this);
+        webSocketFacade.wsConnect(authData, gameId);
         return currentGame;
     }
 
@@ -81,7 +84,7 @@ public class CommandHandler {
         } else {
             throw new BasicResponseException("{ 'message': 'Error: requested game does not exist.'} ", 403);
         }
-
+        webSocketFacade = new WebSocketFacade(serverUrl, this);
         return gameList.getGames().get(gameId - 1);
     }
 
@@ -94,7 +97,10 @@ public class CommandHandler {
     }
 
     public void updateUser(ServerMessage msg) {
+        switch (msg.getServerMessageType()) {
+            case ServerMessage.ServerMessageType.LOAD_GAME:
 
+        }
     }
 
 

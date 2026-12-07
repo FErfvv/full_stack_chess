@@ -5,6 +5,8 @@ import client.CommandHandler;
 import com.google.gson.Gson;
 import exceptions.BasicResponseException;
 import jakarta.websocket.*;
+import model.AuthData;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -43,4 +45,15 @@ public class WebSocketFacade extends Endpoint {
     public void onOpen(Session session, EndpointConfig endpointConfig) {
 
     }
+
+    public void wsConnect(AuthData authdata, int gameID) throws BasicResponseException {
+        UserGameCommand message = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authdata.authToken(), gameID);
+        try {
+            this.session.getBasicRemote().sendText(new Gson().toJson(message));
+        } catch (IOException e) {
+            throw new BasicResponseException(e.getMessage(), BasicResponseException.SERVER_ERROR);
+        }
+    }
+
+
 }

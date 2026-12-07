@@ -26,7 +26,7 @@ public class ServerFacade {
         authData = null;
     }
 
-    public void register(String[] params) throws BasicResponseException {
+    public AuthData register(String[] params) throws BasicResponseException {
         HttpRequest request = buildRequest(
                 "POST",
                 "/user",
@@ -34,9 +34,10 @@ public class ServerFacade {
                 new RegisterRequest(params[0], params[1], params[2]));
         HttpResponse<String> response = sendRequest(request);
         authData = handleResponse(response, AuthData.class, null);
+        return authData;
     }
 
-    public void login(String[] params) throws BasicResponseException {
+    public AuthData login(String[] params) throws BasicResponseException {
         HttpRequest request = buildRequest(
                 "POST",
                 "/session",
@@ -44,6 +45,7 @@ public class ServerFacade {
                 new LoginRequest(params[0], params[1]));
         HttpResponse<String> response = sendRequest(request);
         authData = handleResponse(response, AuthData.class, null);
+        return authData;
     }
 
     public void logout() throws BasicResponseException {
