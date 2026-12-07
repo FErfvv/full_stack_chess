@@ -1,6 +1,7 @@
 package client;
 
 import chess.ChessGame;
+import client.websocket.WebSocketFacade;
 import com.google.gson.Gson;
 import exceptions.BasicResponseException;
 import model.AuthData;
@@ -8,6 +9,7 @@ import model.requests.AuthRequest;
 import model.requests.RegisterRequest;
 import model.responses.GameListResponseData;
 import model.responses.ListGamesResponse;
+import websocket.messages.ServerMessage;
 
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -19,10 +21,14 @@ public class CommandHandler {
     private ListGamesResponse gameList;
     private int gameID;
     private ChessGame currentGame;
+    private ClientUI clientUI;
+    private WebSocketFacade webSocketFacade;
 
-    public CommandHandler(String url) {
+    public CommandHandler(String url, ClientUI ui) throws BasicResponseException {
         serverUrl = url;
         facade = new ServerFacade(serverUrl);
+        webSocketFacade = new WebSocketFacade(serverUrl, this);
+        clientUI = ui;
     }
 
     public void register(String[] params) throws BasicResponseException {
@@ -77,6 +83,18 @@ public class CommandHandler {
         }
 
         return gameList.getGames().get(gameId - 1);
+    }
+
+    public void playingGame() {
+
+    }
+
+    public void observingGame() {
+
+    }
+
+    public void updateUser(ServerMessage msg) {
+
     }
 
 

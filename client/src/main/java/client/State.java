@@ -5,5 +5,6 @@ public enum State {
     SIGNEDIN,
     QUIT,
     PLAYINGGAME,
-    OBSERVING
+    OBSERVING,
+    WAITING_FOR_PLAYER
 }
