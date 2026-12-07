@@ -17,17 +17,22 @@ import server.ServerHandler;
 import service.UserService;
 import websocket.messages.ServerMessage;
 
+import static websocket.messages.ServerMessage.ServerMessageType.LOAD_GAME;
+import static websocket.messages.ServerMessage.ServerMessageType.NOTIFICATION;
+
 public class WebSocketGameManager {
     HashMap<Integer, PlayerSessionContainer> gameList = new HashMap<>();
-    PlayerSessionContainer testGame;
-
 
     public WebSocketGameManager() {
-        testGame = new PlayerSessionContainer();
     }
 
     public boolean sendMessageToOtherPlayer(ServerMessage message, Session currentSession) throws IOException {
-        Session otherPlayer = testGame.getOtherPlayer(currentSession);
+        Session otherPlayer = null;
+        for (PlayerSessionContainer playerSessionContainer : gameList.values()) {
+            if (playerSessionContainer.getPlayerBlack() == currentSession || playerSessionContainer.getPlayerWhite() == currentSession) {
+                otherPlayer = playerSessionContainer.getOtherPlayer(currentSession);
+            }
+        }
         if (otherPlayer == null) {
             return false;
         }
@@ -52,24 +57,29 @@ public class WebSocketGameManager {
      *                               that the other player hasn't joined yet.
      */
     public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws UnauthorizedException, DataAccessException, WebSocketException {
-        // Need to make sure it adds the player to the right position.
+        // Gets the id of the game with that user. if there is none, throw an exception
         int gameID = ServerHandler.USER_SERVICE.getGameWithUser(authRequest, username);
         if (gameID == -1) {
             throw new WebSocketException("Error while adding Player Session to Game");
         }
 
+        // pulls the gameData from the database for that game
         GameData gameData = ServerHandler.USER_SERVICE.getGame(Integer.toString(gameID));
         Gson gson = new Gson();
+        // Creates a copy of that game to not modify the original game
         GameData gameCopy = gson.fromJson(gson.toJson(gameData), GameData.class);
         ChessGame chessGame = gameCopy.chessGame();
-
+        // Default message type is LOAD_GAME
+        ServerMessage.ServerMessageType messageType = LOAD_GAME;
         PlayerSessionContainer game = gameList.get(gameID);
         boolean alreadyExists = game != null;
 
+        // If the other player hasn't joined, it creates a new session container and sets defaults
         if (!alreadyExists) {
             game = new PlayerSessionContainer();
             gameList.put(gameID, game);
             chessGame = null;
+            messageType = NOTIFICATION;
         }
 
         if (Objects.equals(gameCopy.blackUsername(), username)) {
@@ -79,12 +89,10 @@ public class WebSocketGameManager {
         }
 
         if (session.isOpen()) {
-            ServerMessage message = new ServerMessage(ServerMessage.ServerMessageType.LOAD_GAME, chessGame);
+            ServerMessage message = new ServerMessage(messageType, chessGame);
             try {
                 session.getRemote().sendString(new Gson().toJson(message));
-                if (!sendMessageToOtherPlayer(message, session)) {
-                    throw new WebSocketException("Problem while message other player");
-                }
+                sendMessageToOtherPlayer(message, session);
             } catch (IOException e) {
                 throw new WebSocketException("Problem while converting response to Json");
             }

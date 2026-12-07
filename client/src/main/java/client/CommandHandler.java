@@ -24,6 +24,8 @@ public class CommandHandler {
     private ClientUI clientUI;
     private WebSocketFacade webSocketFacade;
     private AuthData authData;
+    private boolean thisPlayersTurn = false;
+    private ChessGame.TeamColor clientTeamColor = null;
 
     public CommandHandler(String url, ClientUI ui) throws BasicResponseException {
         serverUrl = url;
@@ -67,6 +69,7 @@ public class CommandHandler {
 
         String playerColor = params[1].toUpperCase();
         facade.joinGame(playerColor, Integer.toString(gameId));
+        clientTeamColor = playerColor.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
         currentGame = new ChessGame();
         webSocketFacade = new WebSocketFacade(serverUrl, this);
         webSocketFacade.wsConnect(authData, gameId);
@@ -98,9 +101,26 @@ public class CommandHandler {
 
     public void updateUser(ServerMessage msg) {
         switch (msg.getServerMessageType()) {
-            case ServerMessage.ServerMessageType.LOAD_GAME:
+            case ServerMessage.ServerMessageType.LOAD_GAME: {
+                currentGame = msg.getChessGame();
+                if (clientUI.getState() == State.WAITING_FOR_PLAYER && currentGame != null) {
+                    clientUI.setState(State.PLAYINGGAME);
+                    thisPlayersTurn = clientTeamColor == ChessGame.TeamColor.WHITE;
+                    System.out.println(""); // Adds new line before prompt
+                    clientUI.prompt();
+                }
+                break;
+            }
+
+            case ServerMessage.ServerMessageType.NOTIFICATION: {
+                break;
+            }
 
         }
+    }
+
+    public ChessGame getCurrentGame() {
+        return currentGame;
     }
 
 

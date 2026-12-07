@@ -57,14 +57,7 @@ public class ClientUI {
         System.out.println("Welcome to Chess. Type Help to get started.");
         Scanner scanner = new Scanner(System.in);
         while (!state.equals(State.QUIT)) {
-            switch (state) {
-                case SIGNEDOUT -> System.out.print("(Signed Out) >> ");
-                case SIGNEDIN -> System.out.print("(Signed In) >> ");
-                case PLAYINGGAME -> System.out.print("(Playing) >> ");
-                case OBSERVING -> System.out.print("(Observing) >> ");
-                case WAITING_FOR_PLAYER -> System.out.print("(Waiting for Opponent to Join) >> ");
-            }
-
+            prompt();
             String input = scanner.nextLine();
             String[] tokens = input.toLowerCase().split(" ");
             String cmd = (tokens.length > 0) ? tokens[0] : "help";
@@ -136,19 +129,19 @@ public class ClientUI {
                     System.out.print(ClientGuiMap.gameList(gameList));
                     break;
                 case "join":
-                    ChessGame game = commandHandler.joinGame(params);
+                    commandHandler.joinGame(params);
                     ChessGame.TeamColor teamColor = Objects.equals(params[1], "white") ?
                             ChessGame.TeamColor.WHITE :
                             ChessGame.TeamColor.BLACK;
-                    System.out.print(ClientGuiMap.renderGame(game, teamColor, String.format("Playing as player %s", teamColor)));
-                    state = State.PLAYINGGAME;
+                    System.out.print(ClientGuiMap.renderGame(commandHandler.getCurrentGame(), teamColor, String.format("Playing as player %s", teamColor)));
+                    state = State.WAITING_FOR_PLAYER;
                     break;
                 case "observe":
                     GameListResponseData gameData = commandHandler.observeGame(params);
                     System.out.print(ClientGuiMap.renderGame(new ChessGame(),
                             ChessGame.TeamColor.WHITE,
                             String.format("Observing game: %s", gameData.gameName())));
-                    state = State.WAITING_FOR_PLAYER;
+                    state = State.OBSERVING;
                     break;
                 case "create":
                     commandHandler.createGame(params);
@@ -217,7 +210,17 @@ public class ClientUI {
     }
 
     public void setState(State state) {
+        this.state = state;
+    }
 
+    public void prompt() {
+        switch (state) {
+            case SIGNEDOUT -> System.out.print("(Signed Out) >> ");
+            case SIGNEDIN -> System.out.print("(Signed In) >> ");
+            case PLAYINGGAME -> System.out.print("(Playing) >> ");
+            case OBSERVING -> System.out.print("(Observing) >> ");
+            case WAITING_FOR_PLAYER -> System.out.print("(Waiting for Opponent to Join) >> ");
+        }
     }
 
 }
