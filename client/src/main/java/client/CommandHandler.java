@@ -1,6 +1,8 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import client.websocket.WebSocketFacade;
 import com.google.gson.Gson;
 import exceptions.BasicResponseException;
@@ -24,8 +26,14 @@ public class CommandHandler {
     private ClientUI clientUI;
     private WebSocketFacade webSocketFacade;
     private AuthData authData;
-    private boolean thisPlayersTurn = false;
     private ChessGame.TeamColor clientTeamColor = null;
+
+    public boolean isWsCommunicating() {
+        return wsCommunicating;
+    }
+
+    // This is used by the UI to prevent printing out the scanner twice.
+    private static boolean wsCommunicating = false;
 
     public CommandHandler(String url, ClientUI ui) throws BasicResponseException {
         serverUrl = url;
@@ -73,6 +81,7 @@ public class CommandHandler {
         currentGame = new ChessGame();
         webSocketFacade = new WebSocketFacade(serverUrl, this);
         webSocketFacade.wsConnect(authData, gameId);
+        wsCommunicating = true;
         return currentGame;
     }
 
@@ -91,28 +100,46 @@ public class CommandHandler {
         return gameList.getGames().get(gameId - 1);
     }
 
-    public void playingGame() {
-
+    public void playingGame(ServerMessage msg) {
+        currentGame = msg.getChessGame();
+        if (isPlayersTurn()) {
+            clientUI.printRawString("****It's your turn! Type 'help' to know how to input the moves****\n");
+        } else {
+            clientUI.printRawString("****Your opponent is taking their turn****\n");
+        }
+        clientUI.renderGame();
     }
 
     public void observingGame() {
 
     }
 
+    public void changeState(ServerMessage msg) {
+        clientUI.setState(State.PLAYINGGAME);
+        clientUI.printRawString("\n"); // Adds new line before prompt
+        playingGame(msg);
+        clientUI.prompt();
+    }
+
+    private boolean isPlayersTurn() {
+        return currentGame != null && currentGame.getTeamTurn() == clientTeamColor;
+    }
+
     public void updateUser(ServerMessage msg) {
         switch (msg.getServerMessageType()) {
             case ServerMessage.ServerMessageType.LOAD_GAME: {
+                wsCommunicating = false;
                 currentGame = msg.getChessGame();
-                if (clientUI.getState() == State.WAITING_FOR_PLAYER && currentGame != null) {
-                    clientUI.setState(State.PLAYINGGAME);
-                    thisPlayersTurn = clientTeamColor == ChessGame.TeamColor.WHITE;
-                    System.out.println(""); // Adds new line before prompt
-                    clientUI.prompt();
+                if (clientUI.getState() == State.WAITING_FOR_PLAYER) {
+                    changeState(msg);
+                } else {
+                    playingGame(msg);
                 }
                 break;
             }
 
             case ServerMessage.ServerMessageType.NOTIFICATION: {
+                clientUI.printMessage(msg);
                 break;
             }
 
@@ -121,6 +148,29 @@ public class CommandHandler {
 
     public ChessGame getCurrentGame() {
         return currentGame;
+    }
+
+    public ChessGame.TeamColor getTeamColor() {
+        return clientTeamColor;
+    }
+
+    public void move(String[] params) throws BasicResponseException {
+        try {
+            ChessPosition start = parsePosition(params[0]);
+            ChessPosition end = parsePosition(params[1]);
+            ChessMove move = new ChessMove(start, end, null);
+            webSocketFacade.move(authData, gameID, move);
+            wsCommunicating = true;
+        } catch (Exception e) {
+            throw new BasicResponseException("{'message':'Error: invalid move format. Example: move e2 e4'}", 400);
+        }
+    }
+
+    private ChessPosition parsePosition(String position) {
+        position = position.toLowerCase();
+        int col = position.charAt(0) - 'a' + 1;
+        int row = Character.getNumericValue(position.charAt(1));
+        return new ChessPosition(row, col);
     }
 
 

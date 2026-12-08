@@ -7,7 +7,7 @@ public class GameData {
     private String whiteUsername;
     private String blackUsername;
     private final String gameName;
-    private final ChessGame chessGame;
+    private ChessGame chessGame;
 
     public int gameID() {
         return gameID;
@@ -35,6 +35,10 @@ public class GameData {
 
     public ChessGame chessGame() {
         return chessGame;
+    }
+
+    public void setChessGame(ChessGame game) {
+        this.chessGame = game;
     }
 
     public GameData(int gameID, String whiteUsername, String blackUsername, String gameName, ChessGame chessGame) {

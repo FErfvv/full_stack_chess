@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Objects;
 
 import chess.ChessGame;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import exceptions.DataAccessException;
 import exceptions.WebSocketException;
@@ -15,10 +16,10 @@ import model.responses.GameListResponseData;
 import org.eclipse.jetty.websocket.api.Session;
 import server.ServerHandler;
 import service.UserService;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessage;
 
-import static websocket.messages.ServerMessage.ServerMessageType.LOAD_GAME;
-import static websocket.messages.ServerMessage.ServerMessageType.NOTIFICATION;
+import static websocket.messages.ServerMessage.ServerMessageType.*;
 
 public class WebSocketGameManager {
     HashMap<Integer, PlayerSessionContainer> gameList = new HashMap<>();
@@ -58,29 +59,24 @@ public class WebSocketGameManager {
      */
     public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws UnauthorizedException, DataAccessException, WebSocketException {
         // Gets the id of the game with that user. if there is none, throw an exception
-        int gameID = ServerHandler.USER_SERVICE.getGameWithUser(authRequest, username);
-        if (gameID == -1) {
-            throw new WebSocketException("Error while adding Player Session to Game");
-        }
+        int gameID = getGameID(authRequest, username);
+        GameData gameCopy = getChessGameData(gameID);
 
-        // pulls the gameData from the database for that game
-        GameData gameData = ServerHandler.USER_SERVICE.getGame(Integer.toString(gameID));
-        Gson gson = new Gson();
-        // Creates a copy of that game to not modify the original game
-        GameData gameCopy = gson.fromJson(gson.toJson(gameData), GameData.class);
-        ChessGame chessGame = gameCopy.chessGame();
         // Default message type is LOAD_GAME
         ServerMessage.ServerMessageType messageType = LOAD_GAME;
         PlayerSessionContainer game = gameList.get(gameID);
         boolean alreadyExists = game != null;
-
+        String message = "Please wait while we find you an opponent...";
         // If the other player hasn't joined, it creates a new session container and sets defaults
         if (!alreadyExists) {
             game = new PlayerSessionContainer();
             gameList.put(gameID, game);
-            chessGame = null;
+            gameCopy.setChessGame(null);
             messageType = NOTIFICATION;
+        } else {
+            message = String.format("%s has joined the game. White will play first", getOpponentName(gameCopy, username));
         }
+
 
         if (Objects.equals(gameCopy.blackUsername(), username)) {
             game.setPlayerBlack(session);
@@ -89,13 +85,73 @@ public class WebSocketGameManager {
         }
 
         if (session.isOpen()) {
-            ServerMessage message = new ServerMessage(messageType, chessGame);
-            try {
-                session.getRemote().sendString(new Gson().toJson(message));
-                sendMessageToOtherPlayer(message, session);
-            } catch (IOException e) {
-                throw new WebSocketException("Problem while converting response to Json");
-            }
+            ServerMessage serverMessage = new ServerMessage(messageType, gameCopy.chessGame(), message);
+            sendMessage(serverMessage, session);
+        }
+    }
+
+    public String getOpponentName(GameData data, String username) {
+        if (Objects.equals(data.blackUsername(), username)) {
+            return data.whiteUsername();
+        }
+        return data.blackUsername();
+    }
+
+    public void makeMove(
+            AuthRequest authRequest,
+            String username,
+            UserGameCommand command,
+            Session session)
+
+            throws WebSocketException,
+            UnauthorizedException,
+            DataAccessException,
+            InvalidMoveException {
+
+        int gameID = getGameID(authRequest, username);
+        GameData chessGameData = getChessGameData(gameID);
+        ChessGame chessGame = chessGameData.chessGame();
+        chessGame.makeMove(command.getChessMove());
+
+        ServerMessage serverResponse = new ServerMessage(ENDGAME, chessGame, "");
+
+        if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
+            serverResponse.setMessage(String.format("%s, checkmate", chessGame.getTeamTurn()));
+        } else if (chessGame.isInCheck(chessGame.getTeamTurn())) {
+            serverResponse.setMessage(String.format("%s, check", chessGame.getTeamTurn()));
+        } else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
+            serverResponse.setMessage(String.format("%s, stalemate", chessGame.getTeamTurn()));
+        } else {
+            serverResponse.setServerMessageType(LOAD_GAME);
+            serverResponse.setMessage("");
+        }
+
+        sendMessage(serverResponse, session);
+    }
+
+
+    public GameData getChessGameData(int gameID) throws DataAccessException {
+        // pulls the gameData from the database for that game
+        GameData gameData = ServerHandler.USER_SERVICE.getGame(Integer.toString(gameID));
+        Gson gson = new Gson();
+        // Creates a copy of that game to not modify the original game
+        return gson.fromJson(gson.toJson(gameData), GameData.class);
+    }
+
+    public int getGameID(AuthRequest authRequest, String username) throws WebSocketException, UnauthorizedException, DataAccessException {
+        int gameID = ServerHandler.USER_SERVICE.getGameWithUser(authRequest, username);
+        if (gameID == -1) {
+            throw new WebSocketException("Error while adding Player Session to Game");
+        }
+        return gameID;
+    }
+
+    private void sendMessage(ServerMessage msg, Session session) throws WebSocketException {
+        try {
+            session.getRemote().sendString(new Gson().toJson(msg));
+            sendMessageToOtherPlayer(msg, session);
+        } catch (IOException e) {
+            throw new WebSocketException("Problem while converting response to Json");
         }
     }
 }

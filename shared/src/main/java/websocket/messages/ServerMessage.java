@@ -13,26 +13,48 @@ import java.util.Objects;
 public class ServerMessage {
     ServerMessageType serverMessageType;
     ChessGame chessGame;
+    String message;
 
     public enum ServerMessageType {
         LOAD_GAME,
         ERROR,
-        NOTIFICATION
+        NOTIFICATION,
+        ENDGAME
     }
 
-    public ServerMessage(ServerMessageType type, ChessGame game) {
+    public ServerMessage() {
+    }
+
+    public ServerMessage(ServerMessageType type, ChessGame game, String message) {
         this.serverMessageType = type;
         this.chessGame = game;
+        this.message = message;
     }
 
     public ServerMessageType getServerMessageType() {
         return this.serverMessageType;
     }
 
+    public void setServerMessageType(ServerMessageType serverMessageType) {
+        this.serverMessageType = serverMessageType;
+    }
+
     public ChessGame getChessGame() {
         return this.chessGame;
     }
-    
+
+    public void setChessGame(ChessGame chessGame) {
+        this.chessGame = chessGame;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

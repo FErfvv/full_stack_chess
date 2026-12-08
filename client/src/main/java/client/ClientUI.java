@@ -130,10 +130,8 @@ public class ClientUI {
                     break;
                 case "join":
                     commandHandler.joinGame(params);
-                    ChessGame.TeamColor teamColor = Objects.equals(params[1], "white") ?
-                            ChessGame.TeamColor.WHITE :
-                            ChessGame.TeamColor.BLACK;
-                    System.out.print(ClientGuiMap.renderGame(commandHandler.getCurrentGame(), teamColor, String.format("Playing as player %s", teamColor)));
+                    ChessGame.TeamColor teamColor = commandHandler.getTeamColor();
+                    renderGame();
                     state = State.WAITING_FOR_PLAYER;
                     break;
                 case "observe":
@@ -156,8 +154,14 @@ public class ClientUI {
     private void handlePlayingGame(String command, String[] params) {
         switch (command) {
             case "redraw":
+                renderGame();
                 break;
             case "move":
+                try {
+                    commandHandler.move(params);
+                } catch (BasicResponseException e) {
+                    System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
+                }
                 break;
             case "leave":
                 state = State.SIGNEDIN;
@@ -214,13 +218,30 @@ public class ClientUI {
     }
 
     public void prompt() {
-        switch (state) {
-            case SIGNEDOUT -> System.out.print("(Signed Out) >> ");
-            case SIGNEDIN -> System.out.print("(Signed In) >> ");
-            case PLAYINGGAME -> System.out.print("(Playing) >> ");
-            case OBSERVING -> System.out.print("(Observing) >> ");
-            case WAITING_FOR_PLAYER -> System.out.print("(Waiting for Opponent to Join) >> ");
+        if (!commandHandler.isWsCommunicating()) {
+            switch (state) {
+                case SIGNEDOUT -> System.out.print("(Signed Out) >> ");
+                case SIGNEDIN -> System.out.print("(Signed In) >> ");
+                case PLAYINGGAME -> System.out.print("(Playing) >> ");
+                case OBSERVING -> System.out.print("(Observing) >> ");
+                case WAITING_FOR_PLAYER -> System.out.print("(Waiting for Opponent to Join) >> ");
+            }
         }
+    }
+
+    public void printMessage(ServerMessage serverMessage) {
+        System.out.printf("%s: %s%n", serverMessage.getServerMessageType(), serverMessage.getMessage());
+    }
+
+    public void printRawString(String rawMessage) {
+        System.out.print(rawMessage);
+    }
+
+    public void renderGame() {
+        System.out.print(ClientGuiMap.renderGame(
+                commandHandler.getCurrentGame(),
+                commandHandler.getTeamColor(),
+                String.format("Playing as player %s", commandHandler.getTeamColor())));
     }
 
 }

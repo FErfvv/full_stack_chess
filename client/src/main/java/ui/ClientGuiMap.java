@@ -61,7 +61,7 @@ public class ClientGuiMap {
         return String.format("""
                         %sredraw%s - the chess board
                         %sleave%s - the game
-                        %smove <START> <END>%s - a piece
+                        %smove <START> <END>%s - a piece (ex: move e2 e4)
                         %sresign%s - the game
                         %shighlight <POSITION>%s - legal moves
                         %shelp%s - with possible commands%s

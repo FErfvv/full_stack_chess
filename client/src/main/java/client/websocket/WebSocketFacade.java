@@ -1,5 +1,6 @@
 package client.websocket;
 
+import chess.ChessMove;
 import client.ClientUI;
 import client.CommandHandler;
 import com.google.gson.Gson;
@@ -47,9 +48,17 @@ public class WebSocketFacade extends Endpoint {
     }
 
     public void wsConnect(AuthData authdata, int gameID) throws BasicResponseException {
-        UserGameCommand message = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authdata.authToken(), gameID);
+        sendMessage(new UserGameCommand(UserGameCommand.CommandType.CONNECT, authdata.authToken(), gameID, null));
+
+    }
+
+    public void move(AuthData authdata, int gameID, ChessMove move) throws BasicResponseException {
+        sendMessage(new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authdata.authToken(), gameID, move));
+    }
+
+    public void sendMessage(UserGameCommand command) throws BasicResponseException {
         try {
-            this.session.getBasicRemote().sendText(new Gson().toJson(message));
+            this.session.getBasicRemote().sendText(new Gson().toJson(command));
         } catch (IOException e) {
             throw new BasicResponseException(e.getMessage(), BasicResponseException.SERVER_ERROR);
         }
