@@ -191,17 +191,24 @@ public class CommandHandler {
     }
 
     public ArrayList<ChessPosition> getPiecePossibleMoves(String[] params) throws BasicResponseException {
+        ChessPosition start;
         try {
-            ChessPosition start = parsePosition(params[0]);
-            Collection<ChessMove> moves = currentGame.validMoves(start);
-            ArrayList<ChessPosition> possibleEndPositions = new ArrayList<>();
-            for (ChessMove move : moves) {
-                possibleEndPositions.add(move.getEndPosition());
-            }
-            return possibleEndPositions;
+            start = parsePosition(params[0]);
         } catch (Exception e) {
-            throw new BasicResponseException("{'message':'Error: invalid move format. Example: move e2 e4'}", 400);
+            System.out.println(e.getMessage());
+            throw new BasicResponseException("{'message':'Error: invalid highlight. Example: highlight e2'} ", 400);
         }
+        Collection<ChessMove> moves = currentGame.validMoves(start);
+        if (moves == null) {
+            throw new BasicResponseException("{'message':'Error: invalid highlight. Select a spot with a piece'}", 400);
+        }
+        ArrayList<ChessPosition> possibleEndPositions = new ArrayList<>();
+
+        for (ChessMove move : moves) {
+            possibleEndPositions.add(move.getEndPosition());
+        }
+        return possibleEndPositions;
+
     }
 
 

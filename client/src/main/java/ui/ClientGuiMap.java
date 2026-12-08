@@ -150,7 +150,7 @@ public class ClientGuiMap {
         boolean[][] highlightSpots = new boolean[board.length][board[0].length];
         if (spotsToHighlight != null) {
             for (ChessPosition highlight : spotsToHighlight) {
-                highlightSpots[highlight.getRow()][highlight.getColumn()] = true;
+                highlightSpots[highlight.getRow() - 1][highlight.getColumn() - 1] = true;
             }
         }
 
@@ -173,8 +173,8 @@ public class ClientGuiMap {
                     boolean isHighlighted = highlightSpots[8 - rowCoor][colCoor - 1];
                     if (isHighlighted) {
                         boardRenderInfo[rowCoor][colCoor][1] = (rowCoor + colCoor) % 2 == 0 ?
-                                EscapeSequences.SET_BG_COLOR_DARK_GREEN :
-                                EscapeSequences.SET_BG_COLOR_GREEN;
+                                EscapeSequences.SET_BG_COLOR_GREEN :
+                                EscapeSequences.SET_BG_COLOR_DARK_GREEN;
                     } else {
                         boardRenderInfo[rowCoor][colCoor][1] = (rowCoor + colCoor) % 2 == 0 ?
                                 EscapeSequences.SET_BG_COLOR_WHITE :
