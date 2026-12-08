@@ -1,6 +1,7 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessPosition;
 import com.google.gson.Gson;
 import exceptions.BasicResponseException;
 import model.ErrorResponseMessage;
@@ -41,7 +42,7 @@ public class ClientUI {
             entry("leave", 0),
             entry("resign", 0),
             entry("help", 0),
-            entry("highlight", 0)
+            entry("highlight", 1)
     );
 
     private static final Map<String, Integer> OBSERVE_CMDS = Map.ofEntries(
@@ -136,7 +137,7 @@ public class ClientUI {
                     GameListResponseData gameData = commandHandler.observeGame(params);
                     System.out.print(ClientGuiMap.renderGame(new ChessGame(),
                             ChessGame.TeamColor.WHITE,
-                            String.format("Observing game: %s", gameData.gameName())));
+                            String.format("Observing game: %s", gameData.gameName()), null));
                     state = State.OBSERVING;
                     break;
                 case "create":
@@ -152,11 +153,15 @@ public class ClientUI {
     private void handlePlayingGame(String command, String[] params) {
         switch (command) {
             case "redraw":
-                renderGame();
+                renderGame(null);
                 break;
             case "move":
                 if (commandHandler.getTeamColor() != commandHandler.getCurrentGame().getTeamTurn()) {
+                    System.out.print("It is not your turn. Please wait while your opponent moves.");
                     break;
+                }
+                if (commandHandler.isGameOver()) {
+                    System.out.print("The game has finished, you can no longer make any moves");
                 }
                 try {
                     commandHandler.move(params);
@@ -168,8 +173,17 @@ public class ClientUI {
                 state = State.SIGNEDIN;
                 break;
             case "resign":
+                if (commandHandler.isGameOver()) {
+                    System.out.print("The game has finished, there is no need to resign");
+                }
                 break;
             case "highlight":
+                try {
+                    ArrayList<ChessPosition> endPositions = commandHandler.getPiecePossibleMoves(params);
+                    renderGame(endPositions);
+                } catch (BasicResponseException e) {
+                    System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
+                }
                 break;
             case "help":
                 break;
@@ -238,11 +252,11 @@ public class ClientUI {
         System.out.print(rawMessage);
     }
 
-    public void renderGame() {
+    public void renderGame(ArrayList<ChessPosition> spotsToHighlight) {
         System.out.print(ClientGuiMap.renderGame(
                 commandHandler.getCurrentGame(),
                 commandHandler.getTeamColor(),
-                String.format("Playing as player %s", commandHandler.getTeamColor())));
+                String.format("Playing as player %s", commandHandler.getTeamColor()), spotsToHighlight));
     }
 
 }

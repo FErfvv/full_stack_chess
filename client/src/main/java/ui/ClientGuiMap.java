@@ -2,9 +2,11 @@ package ui;
 
 import chess.ChessGame;
 import chess.ChessPiece;
+import chess.ChessPosition;
 import model.responses.GameListResponseData;
 import model.responses.ListGamesResponse;
 
+import java.util.ArrayList;
 import java.util.Objects;
 
 public class ClientGuiMap {
@@ -63,7 +65,7 @@ public class ClientGuiMap {
                         %sleave%s - the game
                         %smove <START> <END>%s - a piece (ex: move e2 e4)
                         %sresign%s - the game
-                        %shighlight <POSITION>%s - legal moves
+                        %shighlight <POSITION>%s - legal moves (ex: highlight d7)
                         %shelp%s - with possible commands%s
                         """,
                 EscapeSequences.SET_TEXT_COLOR_GREEN,
@@ -140,8 +142,17 @@ public class ClientGuiMap {
         return myString.toString();
     }
 
-    public static String renderGame(ChessGame game, ChessGame.TeamColor team, String message) {
+    public static String renderGame(ChessGame game, ChessGame.TeamColor team, String message, ArrayList<ChessPosition> spotsToHighlight) {
+
+
         ChessPiece[][] board = game.getBoard().getMyBoard();
+
+        boolean[][] highlightSpots = new boolean[board.length][board[0].length];
+        if (spotsToHighlight != null) {
+            for (ChessPosition highlight : spotsToHighlight) {
+                highlightSpots[highlight.getRow()][highlight.getColumn()] = true;
+            }
+        }
 
         StringBuilder renderedBoard = new StringBuilder();
         renderedBoard.append(message).append("\n");
@@ -159,9 +170,16 @@ public class ClientGuiMap {
                     boardRenderInfo[rowCoor][colCoor][2] = EscapeSequences.SET_TEXT_COLOR_BLACK;
                 } else {
                     addPiecesToRender(boardRenderInfo, board, rowCoor, colCoor);
-                    boardRenderInfo[rowCoor][colCoor][1] = (rowCoor + colCoor) % 2 == 0 ?
-                            EscapeSequences.SET_BG_COLOR_WHITE :
-                            EscapeSequences.SET_BG_COLOR_BLACK;
+                    boolean isHighlighted = highlightSpots[8 - rowCoor][colCoor - 1];
+                    if (isHighlighted) {
+                        boardRenderInfo[rowCoor][colCoor][1] = (rowCoor + colCoor) % 2 == 0 ?
+                                EscapeSequences.SET_BG_COLOR_DARK_GREEN :
+                                EscapeSequences.SET_BG_COLOR_GREEN;
+                    } else {
+                        boardRenderInfo[rowCoor][colCoor][1] = (rowCoor + colCoor) % 2 == 0 ?
+                                EscapeSequences.SET_BG_COLOR_WHITE :
+                                EscapeSequences.SET_BG_COLOR_BLACK;
+                    }
                 }
                 renderedBoard.append(renderCell(boardRenderInfo[rowCoor][colCoor]));
             }
@@ -183,6 +201,7 @@ public class ClientGuiMap {
 
     private static void addPiecesToRender(String[][][] boardRenderInfo, ChessPiece[][] myBoard, int row, int col) {
         ChessPiece piece = myBoard[8 - row][col - 1];
+
         if (piece == null) {
             boardRenderInfo[row][col][0] = "";
             boardRenderInfo[row][col][2] = "";
@@ -207,10 +226,13 @@ public class ClientGuiMap {
                     boardRenderInfo[row][col][0] = "Q";
                     break;
             }
+
             boardRenderInfo[row][col][2] =
                     piece.getTeamColor() == ChessGame.TeamColor.WHITE ?
                             EscapeSequences.SET_TEXT_COLOR_BLUE :
                             EscapeSequences.SET_TEXT_COLOR_RED;
+
+
         }
     }
 

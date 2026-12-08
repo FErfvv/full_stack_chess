@@ -4,18 +4,14 @@ import chess.ChessGame;
 import chess.ChessMove;
 import chess.ChessPosition;
 import client.websocket.WebSocketFacade;
-import com.google.gson.Gson;
 import exceptions.BasicResponseException;
 import model.AuthData;
-import model.requests.AuthRequest;
-import model.requests.RegisterRequest;
 import model.responses.GameListResponseData;
 import model.responses.ListGamesResponse;
 import websocket.messages.ServerMessage;
 
-import java.net.URI;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.Collection;
 
 public class CommandHandler {
     private static ServerFacade facade;
@@ -27,13 +23,10 @@ public class CommandHandler {
     private WebSocketFacade webSocketFacade;
     private AuthData authData;
     private ChessGame.TeamColor clientTeamColor = null;
-
-    public boolean isWsCommunicating() {
-        return wsCommunicating;
-    }
-
+    private boolean isGameOver = false;
     // This is used by the UI to prevent printing out the scanner twice.
     private static boolean wsCommunicating = false;
+
 
     public CommandHandler(String url, ClientUI ui) throws BasicResponseException {
         serverUrl = url;
@@ -41,6 +34,14 @@ public class CommandHandler {
         clientUI = ui;
         authData = null;
         currentGame = new ChessGame();
+    }
+
+    public boolean isWsCommunicating() {
+        return wsCommunicating;
+    }
+
+    public boolean isGameOver() {
+        return isGameOver;
     }
 
     public void register(String[] params) throws BasicResponseException {
@@ -64,6 +65,18 @@ public class CommandHandler {
         return gameList;
     }
 
+    public ChessGame getCurrentGame() {
+        return currentGame;
+    }
+
+    public ChessGame.TeamColor getTeamColor() {
+        return clientTeamColor;
+    }
+
+    private boolean isPlayersTurn() {
+        return currentGame != null && currentGame.getTeamTurn() == clientTeamColor;
+    }
+
     public ChessGame joinGame(String[] params) throws BasicResponseException {
         int gameId;
         try {
@@ -82,6 +95,7 @@ public class CommandHandler {
         currentGame = new ChessGame();
         webSocketFacade = new WebSocketFacade(serverUrl, this);
         webSocketFacade.wsConnect(authData, gameId);
+        isGameOver = false;
         wsCommunicating = true;
         return currentGame;
     }
@@ -98,12 +112,50 @@ public class CommandHandler {
             throw new BasicResponseException("{ 'message': 'Error: requested game does not exist.'} ", 403);
         }
         webSocketFacade = new WebSocketFacade(serverUrl, this);
+
         return gameList.getGames().get(gameId - 1);
     }
 
-    public void playingGame(ServerMessage msg) {
+    public void observingGame() {
+
+    }
+
+    // When receiving a message from WS, this is what is called
+    public void updateUser(ServerMessage msg) {
+        switch (msg.getServerMessageType()) {
+            case ServerMessage.ServerMessageType.LOAD_GAME: {
+                wsCommunicating = false;
+                currentGame = msg.getChessGame();
+                if (clientUI.getState() == State.WAITING_FOR_PLAYER) {
+                    changeState(msg);
+                } else {
+                    playingGameOutput(msg);
+                }
+                break;
+            }
+            case ServerMessage.ServerMessageType.NOTIFICATION: {
+                clientUI.printMessage(msg);
+                break;
+            }
+            case ServerMessage.ServerMessageType.ERROR: {
+                clientUI.printMessage(msg);
+                wsCommunicating = false;
+                clientUI.prompt();
+                break;
+            }
+            case ServerMessage.ServerMessageType.ENDGAME: {
+                clientUI.printMessage(msg);
+                wsCommunicating = false;
+                isGameOver = true;
+                clientUI.prompt();
+                break;
+            }
+        }
+    }
+
+    public void playingGameOutput(ServerMessage msg) {
         currentGame = msg.getChessGame();
-        clientUI.renderGame();
+        clientUI.renderGame(null);
         if (isPlayersTurn()) {
             clientUI.printRawString("****It's your turn! Type 'help' to know how to input the moves****\n");
         } else {
@@ -113,54 +165,10 @@ public class CommandHandler {
 
     }
 
-    public void observingGame() {
-
-    }
-
     public void changeState(ServerMessage msg) {
         clientUI.setState(State.PLAYINGGAME);
-        playingGame(msg);
+        playingGameOutput(msg);
         clientUI.prompt();
-    }
-
-    private boolean isPlayersTurn() {
-        return currentGame != null && currentGame.getTeamTurn() == clientTeamColor;
-    }
-
-    public void updateUser(ServerMessage msg) {
-        switch (msg.getServerMessageType()) {
-            case ServerMessage.ServerMessageType.LOAD_GAME: {
-                wsCommunicating = false;
-                currentGame = msg.getChessGame();
-                if (clientUI.getState() == State.WAITING_FOR_PLAYER) {
-                    changeState(msg);
-                } else {
-                    playingGame(msg);
-                }
-                break;
-            }
-
-            case ServerMessage.ServerMessageType.NOTIFICATION: {
-                clientUI.printMessage(msg);
-                break;
-            }
-
-            case ServerMessage.ServerMessageType.ERROR: {
-                clientUI.printMessage(msg);
-                wsCommunicating = false;
-                clientUI.prompt();
-                break;
-            }
-
-        }
-    }
-
-    public ChessGame getCurrentGame() {
-        return currentGame;
-    }
-
-    public ChessGame.TeamColor getTeamColor() {
-        return clientTeamColor;
     }
 
     public void move(String[] params) throws BasicResponseException {
@@ -180,6 +188,20 @@ public class CommandHandler {
         int col = position.charAt(0) - 'a' + 1;
         int row = Character.getNumericValue(position.charAt(1));
         return new ChessPosition(row, col);
+    }
+
+    public ArrayList<ChessPosition> getPiecePossibleMoves(String[] params) throws BasicResponseException {
+        try {
+            ChessPosition start = parsePosition(params[0]);
+            Collection<ChessMove> moves = currentGame.validMoves(start);
+            ArrayList<ChessPosition> possibleEndPositions = new ArrayList<>();
+            for (ChessMove move : moves) {
+                possibleEndPositions.add(move.getEndPosition());
+            }
+            return possibleEndPositions;
+        } catch (Exception e) {
+            throw new BasicResponseException("{'message':'Error: invalid move format. Example: move e2 e4'}", 400);
+        }
     }
 
 
