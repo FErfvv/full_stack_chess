@@ -47,10 +47,10 @@ public class WebSocketFacade extends Endpoint {
 
     }
 
-    public void wsConnect(AuthData authdata, int gameID) throws BasicResponseException {
-        sendMessage(new UserGameCommand(UserGameCommand.CommandType.CONNECT, authdata.authToken(), gameID, null));
-
+    public void wsConnect(AuthData authdata, int gameID, UserGameCommand.CommandType type) throws BasicResponseException {
+        sendMessage(new UserGameCommand(type, authdata.authToken(), gameID, null));
     }
+
 
     public void move(AuthData authdata, int gameID, ChessMove move) throws BasicResponseException {
         sendMessage(new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authdata.authToken(), gameID, move));

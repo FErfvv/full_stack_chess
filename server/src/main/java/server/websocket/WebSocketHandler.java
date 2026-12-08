@@ -43,7 +43,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    private void checkUserCommand(WsMessageContext ctx) throws BasicResponseException {
+    private void checkUserCommand(WsMessageContext ctx) throws BasicResponseException, IOException {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         AuthRequest authRequest = new AuthRequest(command.getAuthToken());
         String username = ServerHandler.USER_SERVICE.checkAuth(authRequest);
@@ -51,6 +51,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         switch (command.getCommandType()) {
             case CONNECT: {
                 connections.addPlayerSessionToGame(authRequest, username, ctx.session);
+                break;
+            }
+            case OBSERVE: {
+                connections.addObserverSessionToGame(authRequest, username, ctx.session, command);
                 break;
             }
             case MAKE_MOVE: {

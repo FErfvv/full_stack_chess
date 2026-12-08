@@ -8,6 +8,7 @@ import exceptions.BasicResponseException;
 import model.AuthData;
 import model.responses.GameListResponseData;
 import model.responses.ListGamesResponse;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessage;
 
 import java.util.ArrayList;
@@ -94,7 +95,7 @@ public class CommandHandler {
         clientTeamColor = playerColor.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
         currentGame = new ChessGame();
         webSocketFacade = new WebSocketFacade(serverUrl, this);
-        webSocketFacade.wsConnect(authData, gameId);
+        webSocketFacade.wsConnect(authData, gameId, UserGameCommand.CommandType.CONNECT);
         isGameOver = false;
         wsCommunicating = true;
         return currentGame;
@@ -112,7 +113,7 @@ public class CommandHandler {
             throw new BasicResponseException("{ 'message': 'Error: requested game does not exist.'} ", 403);
         }
         webSocketFacade = new WebSocketFacade(serverUrl, this);
-
+        webSocketFacade.wsConnect(authData, gameId, UserGameCommand.CommandType.OBSERVE);
         return gameList.getGames().get(gameId - 1);
     }
 
@@ -134,8 +135,11 @@ public class CommandHandler {
                 break;
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
+                clientUI.printRawString("\n");
                 clientUI.printMessage(msg);
+                currentGame = msg.getChessGame();
                 wsCommunicating = false;
+                clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.ERROR: {
@@ -148,6 +152,15 @@ public class CommandHandler {
                 clientUI.printMessage(msg);
                 wsCommunicating = false;
                 isGameOver = true;
+                clientUI.prompt();
+                break;
+            }
+            case ServerMessage.ServerMessageType.DISPLAY_OBSERVED_GAME: {
+                clientUI.printRawString("\n");
+                clientUI.printMessage(msg);
+                currentGame = msg.getChessGame();
+                clientUI.renderGame(null);
+                wsCommunicating = false;
                 clientUI.prompt();
                 break;
             }

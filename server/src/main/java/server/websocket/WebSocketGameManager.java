@@ -65,14 +65,19 @@ public class WebSocketGameManager {
         PlayerSessionContainer game = gameList.get(gameID);
         boolean alreadyExists = game != null;
         String message = "Please wait while we find you an opponent...";
-        // If the other player hasn't joined, it creates a new session container and sets defaults
+        // The game hasn't been made yet, it creates a new session container and sets defaults
         if (!alreadyExists) {
             game = new PlayerSessionContainer();
             gameList.put(gameID, game);
             gameCopy.setChessGame(null);
             messageType = NOTIFICATION;
         } else {
-            message = String.format("%s has joined the game. White will play first", getOpponentName(gameCopy, username));
+            if (checkIfHasPlayers(game)) {
+                message = String.format("%s has joined the game. White will play first", getOpponentName(gameCopy, username));
+            } else {
+                messageType = NOTIFICATION;
+                gameCopy.setChessGame(null);
+            }
         }
 
 
@@ -85,6 +90,34 @@ public class WebSocketGameManager {
         if (session.isOpen()) {
             ServerMessage serverMessage = new ServerMessage(messageType, gameCopy.chessGame(), message);
             sendMessage(serverMessage, session);
+        }
+    }
+
+    private boolean checkIfHasPlayers(PlayerSessionContainer game) {
+        return (!Objects.equals(game.getPlayerBlack(), null) || !Objects.equals(game.getPlayerWhite(), null));
+    }
+
+    public void addObserverSessionToGame(AuthRequest authRequest, String username, Session session, UserGameCommand command) throws BasicResponseException {
+        int gameID = ServerHandler.USER_SERVICE.getGame(Integer.toString(command.getGameID())).gameID();
+
+        GameData gameCopy = getChessGameData(gameID);
+
+        PlayerSessionContainer game = gameList.get(gameID);
+        // If the other player hasn't joined, it creates a new session container and sets defaults
+        if (game == null) {
+            game = new PlayerSessionContainer();
+            gameList.put(gameID, game);
+            gameCopy.setChessGame(null);
+        }
+
+        game.addGameObserver(session);
+        ServerMessage msg = new ServerMessage(DISPLAY_OBSERVED_GAME, gameCopy.chessGame(), "You are now observing");
+        sendMessage(msg, session);
+    }
+
+    private void messageAllObservers(ServerMessage msg, PlayerSessionContainer game) throws IOException {
+        for (Session session : game.getObserverList()) {
+            session.getRemote().sendString(new Gson().toJson(msg));
         }
     }
 
@@ -101,7 +134,7 @@ public class WebSocketGameManager {
             UserGameCommand command,
             Session session)
 
-            throws BasicResponseException {
+            throws BasicResponseException, IOException {
 
         int gameID = getGameID(authRequest, username);
         GameData chessGameData = getChessGameData(gameID);
@@ -122,7 +155,8 @@ public class WebSocketGameManager {
         if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
             serverResponse.setMessage(String.format("%s, checkmate", chessGame.getTeamTurn()));
         } else if (chessGame.isInCheck(chessGame.getTeamTurn())) {
-            serverResponse.setMessage(String.format("%s, check", chessGame.getTeamTurn()));
+            serverResponse.setServerMessageType(NOTIFICATION);
+            serverResponse.setMessage(String.format("%s is in check!", chessGame.getTeamTurn()));
         } else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
             serverResponse.setMessage(String.format("%s, stalemate", chessGame.getTeamTurn()));
         } else {
@@ -132,6 +166,8 @@ public class WebSocketGameManager {
         System.out.println("Sending message");
         System.out.println("Message Type: " + serverResponse.getServerMessageType());
         sendMessage(serverResponse, session);
+        serverResponse.setServerMessageType(DISPLAY_OBSERVED_GAME);
+        messageAllObservers(serverResponse, gameList.get(gameID));
     }
 
 

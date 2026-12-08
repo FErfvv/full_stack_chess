@@ -157,7 +157,7 @@ public class ClientUI {
                 break;
             case "move":
                 if (commandHandler.getTeamColor() != commandHandler.getCurrentGame().getTeamTurn()) {
-                    System.out.print("It is not your turn. Please wait while your opponent moves.");
+                    System.out.println("It is not your turn. Please wait while your opponent moves.");
                     break;
                 }
                 if (commandHandler.isGameOver()) {
