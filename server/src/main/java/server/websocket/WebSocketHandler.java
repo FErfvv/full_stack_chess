@@ -1,6 +1,8 @@
 package server.websocket;
 
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
+import exceptions.BasicResponseException;
 import exceptions.DataAccessException;
 import exceptions.UnauthorizedException;
 import exceptions.WebSocketException;
@@ -13,6 +15,9 @@ import io.javalin.websocket.WsMessageHandler;
 import model.requests.AuthRequest;
 import server.ServerHandler;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ServerMessage;
+
+import java.io.IOException;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -25,8 +30,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     @Override
-    public void handleMessage(WsMessageContext ctx) throws UnauthorizedException, DataAccessException, WebSocketException {
+    public void handleMessage(WsMessageContext ctx) throws IOException {
+        try {
+            checkUserCommand(ctx);
+        } catch (Exception e) {
+            ServerMessage error = new ServerMessage();
+            error.setServerMessageType(ServerMessage.ServerMessageType.ERROR);
+            error.setMessage(e.getMessage());
+            ctx.session.getRemote().sendString(new Gson().toJson(error));
+        }
+    }
 
+    private void checkUserCommand(WsMessageContext ctx) throws BasicResponseException {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         AuthRequest authRequest = new AuthRequest(command.getAuthToken());
         String username = ServerHandler.USER_SERVICE.checkAuth(authRequest);
@@ -37,7 +52,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 break;
             }
             case MAKE_MOVE: {
-                System.out.println("Made Move");
+                connections.makeMove(authRequest, username, command, ctx.session);
                 break;
             }
             case LEAVE: {

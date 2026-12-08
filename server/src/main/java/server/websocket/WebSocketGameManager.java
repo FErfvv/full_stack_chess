@@ -7,9 +7,7 @@ import java.util.Objects;
 import chess.ChessGame;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
-import exceptions.DataAccessException;
-import exceptions.WebSocketException;
-import exceptions.UnauthorizedException;
+import exceptions.*;
 import model.GameData;
 import model.requests.AuthRequest;
 import model.responses.GameListResponseData;
@@ -103,16 +101,20 @@ public class WebSocketGameManager {
             UserGameCommand command,
             Session session)
 
-            throws WebSocketException,
-            UnauthorizedException,
-            DataAccessException,
-            InvalidMoveException {
+            throws BasicResponseException {
 
         int gameID = getGameID(authRequest, username);
         GameData chessGameData = getChessGameData(gameID);
         ChessGame chessGame = chessGameData.chessGame();
-        chessGame.makeMove(command.getChessMove());
 
+        try {
+            chessGame.makeMove(command.getChessMove());
+        } catch (InvalidMoveException e) {
+            throw new BasicResponseException("Invalid Move", BasicResponseException.BAD_REQUEST);
+        }
+        chessGameData.setChessGame(chessGame);
+        ServerHandler.USER_SERVICE.updateGame(chessGameData);
+        
         ServerMessage serverResponse = new ServerMessage(ENDGAME, chessGame, "");
 
         if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
@@ -125,7 +127,8 @@ public class WebSocketGameManager {
             serverResponse.setServerMessageType(LOAD_GAME);
             serverResponse.setMessage("");
         }
-
+        System.out.println("Sending message");
+        System.out.println("Message Type: " + serverResponse.getServerMessageType());
         sendMessage(serverResponse, session);
     }
 

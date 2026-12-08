@@ -130,8 +130,6 @@ public class ClientUI {
                     break;
                 case "join":
                     commandHandler.joinGame(params);
-                    ChessGame.TeamColor teamColor = commandHandler.getTeamColor();
-                    renderGame();
                     state = State.WAITING_FOR_PLAYER;
                     break;
                 case "observe":
@@ -157,6 +155,9 @@ public class ClientUI {
                 renderGame();
                 break;
             case "move":
+                if (commandHandler.getTeamColor() != commandHandler.getCurrentGame().getTeamTurn()) {
+                    break;
+                }
                 try {
                     commandHandler.move(params);
                 } catch (BasicResponseException e) {

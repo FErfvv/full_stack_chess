@@ -182,11 +182,12 @@ public class ClientGuiMap {
     }
 
     private static void addPiecesToRender(String[][][] boardRenderInfo, ChessPiece[][] myBoard, int row, int col) {
-        if (myBoard[row - 1][col - 1] == null) {
+        ChessPiece piece = myBoard[8 - row][col - 1];
+        if (piece == null) {
             boardRenderInfo[row][col][0] = "";
             boardRenderInfo[row][col][2] = "";
         } else {
-            switch (myBoard[row - 1][col - 1].getPieceType()) {
+            switch (piece.getPieceType()) {
                 case PAWN:
                     boardRenderInfo[row][col][0] = "P";
                     break;
@@ -207,7 +208,7 @@ public class ClientGuiMap {
                     break;
             }
             boardRenderInfo[row][col][2] =
-                    myBoard[row - 1][col - 1].getTeamColor() == ChessGame.TeamColor.WHITE ?
+                    piece.getTeamColor() == ChessGame.TeamColor.WHITE ?
                             EscapeSequences.SET_TEXT_COLOR_BLUE :
                             EscapeSequences.SET_TEXT_COLOR_RED;
         }

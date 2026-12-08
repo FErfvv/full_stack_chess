@@ -40,6 +40,7 @@ public class CommandHandler {
         facade = new ServerFacade(serverUrl);
         clientUI = ui;
         authData = null;
+        currentGame = new ChessGame();
     }
 
     public void register(String[] params) throws BasicResponseException {
@@ -102,12 +103,14 @@ public class CommandHandler {
 
     public void playingGame(ServerMessage msg) {
         currentGame = msg.getChessGame();
+        clientUI.renderGame();
         if (isPlayersTurn()) {
             clientUI.printRawString("****It's your turn! Type 'help' to know how to input the moves****\n");
         } else {
             clientUI.printRawString("****Your opponent is taking their turn****\n");
         }
-        clientUI.renderGame();
+        clientUI.prompt();
+
     }
 
     public void observingGame() {
@@ -116,7 +119,6 @@ public class CommandHandler {
 
     public void changeState(ServerMessage msg) {
         clientUI.setState(State.PLAYINGGAME);
-        clientUI.printRawString("\n"); // Adds new line before prompt
         playingGame(msg);
         clientUI.prompt();
     }
@@ -140,6 +142,13 @@ public class CommandHandler {
 
             case ServerMessage.ServerMessageType.NOTIFICATION: {
                 clientUI.printMessage(msg);
+                break;
+            }
+
+            case ServerMessage.ServerMessageType.ERROR: {
+                clientUI.printMessage(msg);
+                wsCommunicating = false;
+                clientUI.prompt();
                 break;
             }
 

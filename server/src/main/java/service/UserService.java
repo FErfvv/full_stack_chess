@@ -117,4 +117,8 @@ public final class UserService {
     public GameData getGame(String id) throws DataAccessException {
         return myDataAccess.getGame(id);
     }
+
+    public void updateGame(GameData targetGame) throws ColorTakenException, BadRequestException, NoGameException, DataAccessException {
+        myDataAccess.updateGame(targetGame);
+    }
 }
