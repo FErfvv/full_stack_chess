@@ -88,7 +88,7 @@ public class CommandHandler {
         if (gameList != null && gameList.getGames().size() >= gameId && gameId > 0) {
             gameId = gameList.getGames().get(gameId - 1).gameID();
         }
-
+        this.gameID = gameId;
         String playerColor = params[1].toUpperCase();
         facade.joinGame(playerColor, Integer.toString(gameId));
         clientTeamColor = playerColor.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
@@ -135,6 +135,7 @@ public class CommandHandler {
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
                 clientUI.printMessage(msg);
+                wsCommunicating = false;
                 break;
             }
             case ServerMessage.ServerMessageType.ERROR: {
@@ -179,6 +180,7 @@ public class CommandHandler {
             webSocketFacade.move(authData, gameID, move);
             wsCommunicating = true;
         } catch (Exception e) {
+            e.printStackTrace();
             throw new BasicResponseException("{'message':'Error: invalid move format. Example: move e2 e4'}", 400);
         }
     }

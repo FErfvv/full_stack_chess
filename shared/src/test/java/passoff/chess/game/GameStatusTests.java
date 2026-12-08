@@ -1,6 +1,9 @@
 package passoff.chess.game;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
+import chess.InvalidMoveException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -146,6 +149,37 @@ public class GameStatusTests {
 
         Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_CHECKMATE);
         Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_CHECKMATE);
+    }
+
+    /**
+     * Regression: canBeAttacked used to skip the king, so an unprotected queen
+     * checking the king was treated as checkmate even though the king could capture it.
+     */
+    @Test
+    @DisplayName("King can escape check by capturing unprotected queen")
+    public void kingEscapesCheckByCapturingUnprotectedQueen() throws InvalidMoveException {
+        var game = new ChessGame();
+        // White queen on e5 checks black king on f5; only the king can capture the queen.
+        game.setBoard(TestUtilities.loadBoard("""
+                | | | | | | | | |
+                | | | | | | | | |
+                | | | | | | | | |
+                | | | | |Q|k| | |
+                | | | | | | | | |
+                | | | | | | | | |
+                | | | | | | | | |
+                | | | |K| | | | |
+                """));
+        game.setTeamTurn(ChessGame.TeamColor.BLACK);
+
+        Assertions.assertTrue(game.isInCheck(ChessGame.TeamColor.BLACK), MISSING_BLACK_CHECK);
+        Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.BLACK),
+                "Black king can capture the unprotected queen; should not be checkmate");
+
+        ChessPosition kingPos = new ChessPosition(5, 6);
+        ChessPosition queenPos = new ChessPosition(5, 5);
+        Assertions.assertDoesNotThrow(() -> game.makeMove(new ChessMove(kingPos, queenPos, null)));
+        Assertions.assertFalse(game.isInCheck(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_CHECK);
     }
 
 

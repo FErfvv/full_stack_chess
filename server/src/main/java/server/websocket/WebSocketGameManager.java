@@ -55,7 +55,7 @@ public class WebSocketGameManager {
      *                               it creates that instance and then returns false to let the program know
      *                               that the other player hasn't joined yet.
      */
-    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws UnauthorizedException, DataAccessException, WebSocketException {
+    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws BasicResponseException {
         // Gets the id of the game with that user. if there is none, throw an exception
         int gameID = getGameID(authRequest, username);
         GameData gameCopy = getChessGameData(gameID);
@@ -111,10 +111,12 @@ public class WebSocketGameManager {
             chessGame.makeMove(command.getChessMove());
         } catch (InvalidMoveException e) {
             throw new BasicResponseException("Invalid Move", BasicResponseException.BAD_REQUEST);
+        } catch (Exception e) {
+            throw new BasicResponseException(String.format("Server Error: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
         }
         chessGameData.setChessGame(chessGame);
         ServerHandler.USER_SERVICE.updateGame(chessGameData);
-        
+
         ServerMessage serverResponse = new ServerMessage(ENDGAME, chessGame, "");
 
         if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
@@ -149,12 +151,14 @@ public class WebSocketGameManager {
         return gameID;
     }
 
-    private void sendMessage(ServerMessage msg, Session session) throws WebSocketException {
+    private void sendMessage(ServerMessage msg, Session session) throws BasicResponseException {
         try {
             session.getRemote().sendString(new Gson().toJson(msg));
             sendMessageToOtherPlayer(msg, session);
         } catch (IOException e) {
             throw new WebSocketException("Problem while converting response to Json");
+        } catch (Exception e) {
+            throw new BasicResponseException(String.format("Error: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
         }
     }
 }
