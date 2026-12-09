@@ -133,15 +133,15 @@ public class CommandHandler {
             case ServerMessage.ServerMessageType.LOAD_GAME: {
                 wsCommunicating = false;
                 currentGame = msg.getChessGame();
-
+                if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && !msg.getMessage().isEmpty()) {
+                    changeState(msg);
+                }
                 if (isObserving) {
                     observingGameOutput(msg);
                     clientUI.prompt();
                     break;
                 }
-                if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && !msg.getMessage().isEmpty()) {
-                    changeState(msg);
-                }
+
                 playingGameOutput(msg);
                 clientUI.prompt();
                 break;
@@ -154,6 +154,12 @@ public class CommandHandler {
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
                 }
+                if (isObserving) {
+                    observingGameOutput(msg);
+                    clientUI.prompt();
+                    break;
+                }
+                playingGameOutput(msg);
                 clientUI.prompt();
                 break;
             }
@@ -189,7 +195,6 @@ public class CommandHandler {
     public void changeState(ServerMessage msg) {
         clientUI.setState(State.PLAYINGGAME);
         gameState = GameState.PLAYING;
-        playingGameOutput(msg);
     }
 
     public void move(String[] params) throws BasicResponseException {
