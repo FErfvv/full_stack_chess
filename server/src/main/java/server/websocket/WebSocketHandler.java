@@ -50,7 +50,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         switch (command.getCommandType()) {
             case CONNECT: {
-                connections.addPlayerSessionToGame(authRequest, username, ctx.session);
+                connections.addPlayerSessionToGame(authRequest, username, ctx.session, command);
                 break;
             }
             case OBSERVE: {

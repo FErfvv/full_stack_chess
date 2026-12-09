@@ -27,25 +27,22 @@ public class WebSocketGameManager {
     public WebSocketGameManager() {
     }
 
-    public boolean sendMessageToOtherPlayer(ServerMessage message, Session currentSession) throws WebSocketException {
-        Session otherPlayer = null;
-        for (PlayerSessionContainer playerSessionContainer : gameList.values()) {
-            if (playerSessionContainer.getPlayerBlack() == currentSession || playerSessionContainer.getPlayerWhite() == currentSession) {
-                otherPlayer = playerSessionContainer.getOtherPlayer(currentSession);
-            }
+
+
+    private boolean hasOtherPlayerJoined(PlayerSessionContainer container, ChessGame.TeamColor teamColor) {
+        if (teamColor == ChessGame.TeamColor.BLACK) {
+            return container.getPlayerWhite() != null;
+        } else {
+            return container.getPlayerBlack() != null;
         }
-        if (otherPlayer == null) {
-            return false;
+    }
+
+    private void addPlayerToCorrectColor(PlayerSessionContainer container, ChessGame.TeamColor teamColor, Session session) {
+        if (teamColor == ChessGame.TeamColor.BLACK) {
+            container.setPlayerBlack(session);
+        } else {
+            container.setPlayerWhite(session);
         }
-        if (otherPlayer.isOpen()) {
-            try {
-                otherPlayer.getRemote().sendString(new Gson().toJson(message));
-            } catch (IOException e) {
-                throw new WebSocketException("Problem while converting response to Json");
-            }
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -61,47 +58,29 @@ public class WebSocketGameManager {
      *                               it creates that instance and then returns false to let the program know
      *                               that the other player hasn't joined yet.
      */
-    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws BasicResponseException, IOException {
+    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session, UserGameCommand command) throws BasicResponseException, IOException {
         // Gets the id of the game with that user. if there is none, throw an exception
-        int gameID = getGameID(authRequest, username);
+        int gameID = command.getGameID();
         GameData gameCopy = getChessGameData(gameID);
-
-        // Default message type is LOAD_GAME
-
-        ServerMessage.ServerMessageType messageType = LOAD_GAME;
-        PlayerSessionContainer game = gameList.get(gameID);
-        boolean alreadyExists = game != null;
-        String message = "Please wait while we find you an opponent...";
-        // The game hasn't been made yet, it creates a new session container and sets defaults
-        if (!alreadyExists) {
-            game = new PlayerSessionContainer();
-            gameList.put(gameID, game);
-            gameCopy.setChessGame(null);
-            messageType = NOTIFICATION;
-        } else {
-            if (checkIfHasPlayers(game)) {
-                message = String.format("%s has joined the game. White will play first", getOpponentName(gameCopy, username));
-            } else {
-                messageType = NOTIFICATION;
-                gameCopy.setChessGame(null);
-            }
+        // Creates container for game if it doesn't exist already
+        if (!gameList.containsKey(gameID)) {
+            gameList.put(gameID, new PlayerSessionContainer());
         }
 
+        PlayerSessionContainer gameContainer = gameList.get(gameID);
 
+        ChessGame.TeamColor playerColor = ChessGame.TeamColor.WHITE;
+        // Adds session to container
         if (Objects.equals(gameCopy.blackUsername(), username)) {
-            game.setPlayerBlack(session);
-        } else {
-            game.setPlayerWhite(session);
+            playerColor = ChessGame.TeamColor.BLACK;
         }
 
-        if (session.isOpen()) {
-            ServerMessage serverMessage = new ServerMessage(messageType, gameCopy.chessGame(), message);
-            sendMessage(serverMessage, session);
-            sendMessageToOtherPlayer(serverMessage, session);
-        }
-        ServerMessage messageToObservers = new ServerMessage(NOTIFICATION, gameCopy.chessGame(), message = String.format("%s has joined the game", getOpponentName(gameCopy, username)));
-        messageAllObservers(messageToObservers, game);
-        sendMessageToOtherPlayer(messageToObservers, session);
+        addPlayerToCorrectColor(gameContainer, playerColor, session);
+
+        ServerMessage response = new ServerMessage(LOAD_GAME, gameCopy.chessGame(), "");
+        sendMessage(response, session);
+        ServerMessage notification = new ServerMessage(NOTIFICATION, gameCopy.chessGame(), username + "has joined the game playing " + playerColor);
+        sendMessageToAllOtherPlayers(gameContainer,notification, session);
     }
 
     private boolean checkIfHasPlayers(PlayerSessionContainer game) {
@@ -126,11 +105,7 @@ public class WebSocketGameManager {
         sendMessage(msg, session);
     }
 
-    private void messageAllObservers(ServerMessage msg, PlayerSessionContainer game) throws IOException {
-        for (Session session : game.getObserverList()) {
-            session.getRemote().sendString(new Gson().toJson(msg));
-        }
-    }
+
 
     public String getOpponentName(GameData data, String username) {
         if (Objects.equals(data.blackUsername(), username)) {
@@ -146,7 +121,7 @@ public class WebSocketGameManager {
             Session session)
 
             throws BasicResponseException, IOException {
-
+/**
         int gameID = getGameID(authRequest, username);
         GameData chessGameData = getChessGameData(gameID);
         ChessGame chessGame = chessGameData.chessGame();
@@ -187,7 +162,7 @@ public class WebSocketGameManager {
         }
         serverResponse.setServerMessageType(DISPLAY_OBSERVED_GAME);
         messageAllObservers(serverResponse, gameList.get(gameID));
-
+**/
 
     }
 
@@ -232,6 +207,30 @@ public class WebSocketGameManager {
             throw new WebSocketException("Problem while converting response to Json");
         } catch (Exception e) {
             throw new BasicResponseException(String.format("Error: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
+        }
+    }
+
+    private void sendMessageToAllOtherPlayers(PlayerSessionContainer container, ServerMessage msg, Session session) throws BasicResponseException {
+        sendMessageToOtherPlayer(msg, container, session);
+        messageAllObservers(msg, container);
+    }
+
+    private void messageAllObservers(ServerMessage msg, PlayerSessionContainer game) throws BasicResponseException {
+        for (Session session : game.getObserverList()) {
+            sendMessage(msg, session);
+        }
+    }
+
+    public void sendMessageToOtherPlayer(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
+        Session otherPlayer = container.getOtherPlayer(currentSession);
+        if (otherPlayer.isOpen()) {
+            try {
+                otherPlayer.getRemote().sendString(new Gson().toJson(message));
+            } catch (IOException e) {
+                throw new BasicResponseException(e.getMessage(), BasicResponseException.SERVER_ERROR);
+            }
+        } else {
+            throw new BasicResponseException("Session is not available (sendMessageToOtherPlayer)", BasicResponseException.SERVER_ERROR);
         }
     }
 }

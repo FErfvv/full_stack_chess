@@ -28,6 +28,13 @@ public class CommandHandler {
     // This is used by the UI to prevent printing out the scanner twice.
     private static boolean wsCommunicating = false;
 
+    private GameState gameState = GameState.PREGAME;
+    private enum GameState {
+        PREGAME,
+        PLAYING,
+        FINISHED
+    }
+
 
     public CommandHandler(String url, ClientUI ui) throws BasicResponseException {
         serverUrl = url;
