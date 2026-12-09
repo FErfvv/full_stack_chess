@@ -47,6 +47,17 @@ public class WebSocketFacade extends Endpoint {
 
     }
 
+    @Override
+    public void onClose(Session session, CloseReason closeReason) {
+        System.out.println("Client WS closed: " + closeReason);
+    }
+
+    @Override
+    public void onError(Session session, Throwable thr) {
+        System.out.println("Client WS error: " + thr);
+        thr.printStackTrace();
+    }
+
     public void wsConnect(AuthData authdata, int gameID, UserGameCommand.CommandType type) throws BasicResponseException {
         sendMessage(new UserGameCommand(type, authdata.authToken(), gameID, null));
     }

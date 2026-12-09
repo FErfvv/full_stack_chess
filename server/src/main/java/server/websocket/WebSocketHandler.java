@@ -74,7 +74,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleClose(WsCloseContext ctx) {
-        System.out.println("Websocket closed");
+        System.out.println("Websocket closed: status=" + ctx.status() + " reason=" + ctx.reason());
     }
 
 }

@@ -27,7 +27,7 @@ public class CommandHandler {
     private boolean isGameOver = false;
     // This is used by the UI to prevent printing out the scanner twice.
     private static boolean wsCommunicating = false;
-
+    private boolean isObserving = false;
     private GameState gameState = GameState.PREGAME;
 
     private enum GameState {
@@ -121,12 +121,10 @@ public class CommandHandler {
             throw new BasicResponseException("{ 'message': 'Error: requested game does not exist.'} ", 403);
         }
         webSocketFacade = new WebSocketFacade(serverUrl, this);
+        isObserving = true;
+        wsCommunicating = true;
         webSocketFacade.wsConnect(authData, gameId, UserGameCommand.CommandType.OBSERVE);
         return gameList.getGames().get(gameId - 1);
-    }
-
-    public void observingGame() {
-
     }
 
     // When receiving a message from WS, this is what is called
@@ -135,10 +133,17 @@ public class CommandHandler {
             case ServerMessage.ServerMessageType.LOAD_GAME: {
                 wsCommunicating = false;
                 currentGame = msg.getChessGame();
+
+                if (isObserving) {
+                    observingGameOutput(msg);
+                    clientUI.prompt();
+                    break;
+                }
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && !msg.getMessage().isEmpty()) {
                     changeState(msg);
                 }
                 playingGameOutput(msg);
+                clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
@@ -162,13 +167,22 @@ public class CommandHandler {
     }
 
     public void playingGameOutput(ServerMessage msg) {
-        clientUI.renderGame(null);
+        clientUI.renderGame(null, true);
         if (gameState == GameState.PREGAME) {
             clientUI.printRawString("The game has not started yet, please wait for the game to start\n");
         } else if (isPlayersTurn()) {
             clientUI.printRawString("****It's your turn! Type 'help' to know how to input the moves****\n");
         } else {
             clientUI.printRawString("****Your opponent is taking their turn****\n");
+        }
+    }
+
+    public void observingGameOutput(ServerMessage msg) {
+        clientUI.renderGame(null, false);
+        if (gameState == GameState.PREGAME) {
+            clientUI.printRawString("The game has not started yet, please wait for the game to start\n");
+        } else {
+            clientUI.printRawString(msg.getMessage());
         }
     }
 

@@ -90,6 +90,19 @@ public class WebSocketGameManager {
     }
 
     public void addObserverSessionToGame(AuthRequest authRequest, String username, Session session, UserGameCommand command) throws BasicResponseException {
+        int gameID = command.getGameID();
+        GameData gameCopy = getChessGameData(gameID);
+        // Creates container for game if it doesn't exist already
+        if (!gameList.containsKey(gameID)) {
+            gameList.put(gameID, new PlayerSessionContainer());
+        }
+
+        PlayerSessionContainer gameContainer = gameList.get(gameID);
+        gameContainer.addGameObserver(session);
+        ServerMessage response = new ServerMessage(LOAD_GAME, gameCopy.chessGame(), "", false);
+        sendMessage(response, session);
+        ServerMessage notification = new ServerMessage(NOTIFICATION, gameCopy.chessGame(), username + "has joined the game as an observer", false);
+        sendMessageFromObserver(notification, gameContainer, session);
         /**
          int gameID = ServerHandler.USER_SERVICE.getGame(Integer.toString(command.getGameID())).gameID();
 
@@ -204,10 +217,14 @@ public class WebSocketGameManager {
     }
 
     private void sendMessage(ServerMessage msg, Session session) throws BasicResponseException {
+        if (session == null) {
+            System.out.println("Session was null when trying to send message: " + msg);
+            return;
+        }
         try {
             session.getRemote().sendString(new Gson().toJson(msg));
         } catch (IOException e) {
-            throw new WebSocketException("Problem while converting response to Json");
+            throw new WebSocketException("Problem while sending message " + e.getMessage());
         } catch (Exception e) {
             throw new BasicResponseException(String.format("Error: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
         }
@@ -215,16 +232,22 @@ public class WebSocketGameManager {
 
     private void sendMessageToAllOtherPlayers(PlayerSessionContainer container, ServerMessage msg, Session session) throws BasicResponseException {
         sendMessageToOtherPlayer(msg, container, session);
-        messageAllObservers(msg, container);
+        messageAllObservers(msg, container, null);
     }
 
-    private void messageAllObservers(ServerMessage msg, PlayerSessionContainer game) throws BasicResponseException {
+    private void messageAllObservers(ServerMessage msg, PlayerSessionContainer game, Session exception) throws BasicResponseException {
         for (Session session : game.getObserverList()) {
+            if (session == exception) {
+                continue;
+            }
             sendMessage(msg, session);
         }
     }
 
     public void sendMessageToOtherPlayer(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
+        if (currentSession == null) {
+            return;
+        }
         Session otherPlayer = container.getOtherPlayer(currentSession);
         if (otherPlayer == null) {
             return;
@@ -238,5 +261,11 @@ public class WebSocketGameManager {
         } else {
             throw new BasicResponseException("Session is not available (sendMessageToOtherPlayer)", BasicResponseException.SERVER_ERROR);
         }
+    }
+
+    public void sendMessageFromObserver(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
+        sendMessage(message, container.getPlayerBlack());
+        sendMessage(message, container.getPlayerWhite());
+        messageAllObservers(message, container, currentSession);
     }
 }

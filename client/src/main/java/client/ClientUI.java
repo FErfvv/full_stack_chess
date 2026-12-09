@@ -135,9 +135,6 @@ public class ClientUI {
                     break;
                 case "observe":
                     GameListResponseData gameData = commandHandler.observeGame(params);
-                    System.out.print(ClientGuiMap.renderGame(new ChessGame(),
-                            ChessGame.TeamColor.WHITE,
-                            String.format("Observing game: %s", gameData.gameName()), null));
                     state = State.OBSERVING;
                     break;
                 case "create":
@@ -153,7 +150,7 @@ public class ClientUI {
     private void handlePlayingGame(String command, String[] params) {
         switch (command) {
             case "redraw":
-                renderGame(null);
+                renderGame(null, true);
                 break;
             case "move":
                 if (commandHandler.getTeamColor() != commandHandler.getCurrentGame().getTeamTurn()) {
@@ -180,7 +177,7 @@ public class ClientUI {
             case "highlight":
                 try {
                     ArrayList<ChessPosition> endPositions = commandHandler.getPiecePossibleMoves(params);
-                    renderGame(endPositions);
+                    renderGame(endPositions, true);
                 } catch (BasicResponseException e) {
                     System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
                 }
@@ -252,11 +249,18 @@ public class ClientUI {
         System.out.print(rawMessage);
     }
 
-    public void renderGame(ArrayList<ChessPosition> spotsToHighlight) {
+    public void renderGame(ArrayList<ChessPosition> spotsToHighlight, boolean isPlayer) {
+        String message = "";
+        if (isPlayer) {
+            message = String.format("%nPlaying as player %s", commandHandler.getTeamColor());
+        } else {
+            message = String.format("%nObserving game");
+        }
         System.out.print(ClientGuiMap.renderGame(
                 commandHandler.getCurrentGame(),
                 commandHandler.getTeamColor(),
-                String.format("Playing as player %s", commandHandler.getTeamColor()), spotsToHighlight));
+                message,
+                spotsToHighlight));
     }
 
 }
