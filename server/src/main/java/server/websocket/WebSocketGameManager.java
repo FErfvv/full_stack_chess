@@ -28,7 +28,6 @@ public class WebSocketGameManager {
     }
 
 
-
     private boolean hasOtherPlayerJoined(PlayerSessionContainer container, ChessGame.TeamColor teamColor) {
         if (teamColor == ChessGame.TeamColor.BLACK) {
             return container.getPlayerWhite() != null;
@@ -77,10 +76,13 @@ public class WebSocketGameManager {
 
         addPlayerToCorrectColor(gameContainer, playerColor, session);
 
-        ServerMessage response = new ServerMessage(LOAD_GAME, gameCopy.chessGame(), "");
+        ServerMessage response = new ServerMessage(LOAD_GAME, gameCopy.chessGame(), "", true);
+        if (hasOtherPlayerJoined(gameContainer, playerColor)) {
+            response.setMessage("All Players have joined. The game is ready to start!");
+        }
         sendMessage(response, session);
-        ServerMessage notification = new ServerMessage(NOTIFICATION, gameCopy.chessGame(), username + "has joined the game playing " + playerColor);
-        sendMessageToAllOtherPlayers(gameContainer,notification, session);
+        ServerMessage notification = new ServerMessage(NOTIFICATION, gameCopy.chessGame(), username + "has joined the game playing " + playerColor, true);
+        sendMessageToAllOtherPlayers(gameContainer, notification, session);
     }
 
     private boolean checkIfHasPlayers(PlayerSessionContainer game) {
@@ -88,23 +90,24 @@ public class WebSocketGameManager {
     }
 
     public void addObserverSessionToGame(AuthRequest authRequest, String username, Session session, UserGameCommand command) throws BasicResponseException {
-        int gameID = ServerHandler.USER_SERVICE.getGame(Integer.toString(command.getGameID())).gameID();
+        /**
+         int gameID = ServerHandler.USER_SERVICE.getGame(Integer.toString(command.getGameID())).gameID();
 
-        GameData gameCopy = getChessGameData(gameID);
+         GameData gameCopy = getChessGameData(gameID);
 
-        PlayerSessionContainer game = gameList.get(gameID);
-        // If the other player hasn't joined, it creates a new session container and sets defaults
-        if (game == null) {
-            game = new PlayerSessionContainer();
-            gameList.put(gameID, game);
-            gameCopy.setChessGame(null);
-        }
+         PlayerSessionContainer game = gameList.get(gameID);
+         // If the other player hasn't joined, it creates a new session container and sets defaults
+         if (game == null) {
+         game = new PlayerSessionContainer();
+         gameList.put(gameID, game);
+         gameCopy.setChessGame(null);
+         }
 
-        game.addGameObserver(session);
-        ServerMessage msg = new ServerMessage(DISPLAY_OBSERVED_GAME, gameCopy.chessGame(), "You are now observing");
-        sendMessage(msg, session);
+         game.addGameObserver(session);
+         ServerMessage msg = new ServerMessage(DISPLAY_OBSERVED_GAME, gameCopy.chessGame(), "You are now observing", true);
+         sendMessage(msg, session);
+         **/
     }
-
 
 
     public String getOpponentName(GameData data, String username) {
@@ -122,47 +125,47 @@ public class WebSocketGameManager {
 
             throws BasicResponseException, IOException {
 /**
-        int gameID = getGameID(authRequest, username);
-        GameData chessGameData = getChessGameData(gameID);
-        ChessGame chessGame = chessGameData.chessGame();
+ int gameID = getGameID(authRequest, username);
+ GameData chessGameData = getChessGameData(gameID);
+ ChessGame chessGame = chessGameData.chessGame();
 
-        try {
-            chessGame.makeMove(command.getChessMove());
-        } catch (InvalidMoveException e) {
-            throw new BasicResponseException("Invalid Move", BasicResponseException.BAD_REQUEST);
-        } catch (Exception e) {
-            throw new BasicResponseException(String.format("Server Error: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
-        }
-        chessGameData.setChessGame(chessGame);
-        ServerHandler.USER_SERVICE.updateGame(chessGameData);
+ try {
+ chessGame.makeMove(command.getChessMove());
+ } catch (InvalidMoveException e) {
+ throw new BasicResponseException("Invalid Move", BasicResponseException.BAD_REQUEST);
+ } catch (Exception e) {
+ throw new BasicResponseException(String.format("Server Error: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
+ }
+ chessGameData.setChessGame(chessGame);
+ ServerHandler.USER_SERVICE.updateGame(chessGameData);
 
-        ServerMessage serverResponse = new ServerMessage(ENDGAME, chessGame, "");
+ ServerMessage serverResponse = new ServerMessage(ENDGAME, chessGame, "");
 
-        if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
-            serverResponse.setMessage(String.format("%s, checkmate", chessGame.getTeamTurn()));
-        } else if (chessGame.isInCheck(chessGame.getTeamTurn())) {
-            serverResponse.setServerMessageType(NOTIFICATION);
-            serverResponse.setMessage(String.format("%s is in check!", chessGame.getTeamTurn()));
-        } else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
-            serverResponse.setMessage(String.format("%s, stalemate", chessGame.getTeamTurn()));
-        } else {
-            serverResponse.setServerMessageType(LOAD_GAME);
-            serverResponse.setMessage("");
-        }
-        System.out.println("Sending message");
-        System.out.println("Message Type: " + serverResponse.getServerMessageType());
-        sendMessage(serverResponse, session);
-        sendMessageToOtherPlayer(serverResponse, session);
+ if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
+ serverResponse.setMessage(String.format("%s, checkmate", chessGame.getTeamTurn()));
+ } else if (chessGame.isInCheck(chessGame.getTeamTurn())) {
+ serverResponse.setServerMessageType(NOTIFICATION);
+ serverResponse.setMessage(String.format("%s is in check!", chessGame.getTeamTurn()));
+ } else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
+ serverResponse.setMessage(String.format("%s, stalemate", chessGame.getTeamTurn()));
+ } else {
+ serverResponse.setServerMessageType(LOAD_GAME);
+ serverResponse.setMessage("");
+ }
+ System.out.println("Sending message");
+ System.out.println("Message Type: " + serverResponse.getServerMessageType());
+ sendMessage(serverResponse, session);
+ sendMessageToOtherPlayer(serverResponse, session);
 
-        if (serverResponse.getServerMessageType() == LOAD_GAME) {
-            serverResponse.setServerMessageType(NOTIFICATION);
-            serverResponse.setMessage(username + " has moved: " + convertChessMoveToText(command.getChessMove()));
-            messageAllObservers(serverResponse, gameList.get(gameID));
-            sendMessageToOtherPlayer(serverResponse, session);
-        }
-        serverResponse.setServerMessageType(DISPLAY_OBSERVED_GAME);
-        messageAllObservers(serverResponse, gameList.get(gameID));
-**/
+ if (serverResponse.getServerMessageType() == LOAD_GAME) {
+ serverResponse.setServerMessageType(NOTIFICATION);
+ serverResponse.setMessage(username + " has moved: " + convertChessMoveToText(command.getChessMove()));
+ messageAllObservers(serverResponse, gameList.get(gameID));
+ sendMessageToOtherPlayer(serverResponse, session);
+ }
+ serverResponse.setServerMessageType(DISPLAY_OBSERVED_GAME);
+ messageAllObservers(serverResponse, gameList.get(gameID));
+ **/
 
     }
 
@@ -223,6 +226,9 @@ public class WebSocketGameManager {
 
     public void sendMessageToOtherPlayer(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
         Session otherPlayer = container.getOtherPlayer(currentSession);
+        if (otherPlayer == null) {
+            return;
+        }
         if (otherPlayer.isOpen()) {
             try {
                 otherPlayer.getRemote().sendString(new Gson().toJson(message));

@@ -14,22 +14,23 @@ public class ServerMessage {
     ServerMessageType serverMessageType;
     ChessGame chessGame;
     String message;
+    boolean isFromPlayer;
 
     public enum ServerMessageType {
         LOAD_GAME,
-        DISPLAY_OBSERVED_GAME,
         ERROR,
         NOTIFICATION,
-        ENDGAME
+        GAME_STATE_CHANGE,
     }
 
     public ServerMessage() {
     }
 
-    public ServerMessage(ServerMessageType type, ChessGame game, String message) {
+    public ServerMessage(ServerMessageType type, ChessGame game, String message, boolean isFromPlayer) {
         this.serverMessageType = type;
         this.chessGame = game;
         this.message = message;
+        this.isFromPlayer = isFromPlayer;
     }
 
     public ServerMessageType getServerMessageType() {
@@ -38,6 +39,10 @@ public class ServerMessage {
 
     public void setServerMessageType(ServerMessageType serverMessageType) {
         this.serverMessageType = serverMessageType;
+    }
+
+    public boolean isFromOtherPlayer() {
+        return isFromPlayer;
     }
 
     public ChessGame getChessGame() {
