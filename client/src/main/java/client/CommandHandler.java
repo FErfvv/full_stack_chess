@@ -29,6 +29,7 @@ public class CommandHandler {
     private static boolean wsCommunicating = false;
     private boolean isObserving = false;
     private GameState gameState = GameState.PREGAME;
+    private int numPlayersJoined = 0;
 
     private enum GameState {
         PREGAME,
@@ -123,23 +124,23 @@ public class CommandHandler {
         webSocketFacade = new WebSocketFacade(serverUrl, this);
         isObserving = true;
         wsCommunicating = true;
+        numPlayersJoined = 0;
         webSocketFacade.wsConnect(authData, gameId, UserGameCommand.CommandType.OBSERVE);
         return gameList.getGames().get(gameId - 1);
     }
 
     // When receiving a message from WS, this is what is called
     public void updateUser(ServerMessage msg) {
+        if (isObserving) {
+            updateObserverUser(msg);
+            return;
+        }
         switch (msg.getServerMessageType()) {
             case ServerMessage.ServerMessageType.LOAD_GAME: {
                 wsCommunicating = false;
                 currentGame = msg.getChessGame();
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && !msg.getMessage().isEmpty()) {
                     changeState(msg);
-                }
-                if (isObserving) {
-                    observingGameOutput(msg);
-                    clientUI.prompt();
-                    break;
                 }
 
                 playingGameOutput(msg);
@@ -154,12 +155,41 @@ public class CommandHandler {
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
                 }
-                if (isObserving) {
-                    observingGameOutput(msg);
-                    clientUI.prompt();
-                    break;
-                }
                 playingGameOutput(msg);
+                clientUI.prompt();
+                break;
+            }
+            case ServerMessage.ServerMessageType.ERROR: {
+                clientUI.printMessage(msg);
+                wsCommunicating = false;
+                clientUI.prompt();
+                break;
+            }
+        }
+    }
+
+    public void updateObserverUser(ServerMessage msg) {
+
+        switch (msg.getServerMessageType()) {
+            case ServerMessage.ServerMessageType.LOAD_GAME: {
+                wsCommunicating = false;
+                currentGame = msg.getChessGame();
+                observingGameOutput(msg);
+                clientUI.prompt();
+                break;
+            }
+            case ServerMessage.ServerMessageType.NOTIFICATION: {
+                clientUI.printRawString("\n");
+                clientUI.printMessage(msg);
+                currentGame = msg.getChessGame();
+                wsCommunicating = false;
+                if (gameState == GameState.PREGAME && msg.isFromOtherPlayer()) {
+                    numPlayersJoined++;
+                }
+                if (numPlayersJoined == 2) {
+                    changeState(msg);
+                }
+                observingGameOutput(msg);
                 clientUI.prompt();
                 break;
             }
@@ -193,7 +223,11 @@ public class CommandHandler {
     }
 
     public void changeState(ServerMessage msg) {
-        clientUI.setState(State.PLAYINGGAME);
+        if (isObserving) {
+            clientUI.setState(State.OBSERVING);
+        } else {
+            clientUI.setState(State.PLAYINGGAME);
+        }
         gameState = GameState.PLAYING;
     }
 
