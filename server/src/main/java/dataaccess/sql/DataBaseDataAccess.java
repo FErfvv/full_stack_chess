@@ -153,6 +153,18 @@ public class DataBaseDataAccess implements DataAccess {
     }
 
     @Override
+    public void deleteGame(int gameID) throws DataAccessException {
+        try (Connection conn = DatabaseManager.getConnection()) {
+            try (var preparedStatement = conn.prepareStatement("DELETE FROM gameList WHERE id=?")) {
+                preparedStatement.setInt(1, gameID);
+                preparedStatement.executeUpdate();
+            }
+        } catch (Exception e) {
+            throw new DataAccessException(String.format("Error while trying to get a User: %s", e.toString()));
+        }
+    }
+
+    @Override
     public void createAuth(AuthData authToken) throws DataAccessException {
         var statement = "INSERT INTO authData (authToken, json) VALUES (?, ?)";
         try (Connection conn = DatabaseManager.getConnection()) {

@@ -1,5 +1,6 @@
 package client.websocket;
 
+import chess.ChessGame;
 import chess.ChessMove;
 import client.ClientUI;
 import client.CommandHandler;
@@ -65,6 +66,15 @@ public class WebSocketFacade extends Endpoint {
 
     public void move(AuthData authdata, int gameID, ChessMove move) throws BasicResponseException {
         sendMessage(new UserGameCommand(UserGameCommand.CommandType.MAKE_MOVE, authdata.authToken(), gameID, move));
+    }
+
+    public void leave(AuthData authData, int gameID) throws BasicResponseException {
+        sendMessage(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authData.authToken(), gameID, null));
+        try {
+            session.close();
+        } catch (IOException e) {
+            throw new BasicResponseException("Error while trying to close ws session", BasicResponseException.SERVER_ERROR);
+        }
     }
 
     public void sendMessage(UserGameCommand command) throws BasicResponseException {

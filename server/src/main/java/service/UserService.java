@@ -123,4 +123,8 @@ public final class UserService {
     public void updateGame(GameData targetGame) throws ColorTakenException, BadRequestException, NoGameException, DataAccessException {
         myDataAccess.updateGame(targetGame);
     }
+
+    public void deleteGame(int gameID) throws DataAccessException {
+        myDataAccess.deleteGame(gameID);
+    }
 }

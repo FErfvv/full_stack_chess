@@ -89,7 +89,7 @@ public class WebSocketGameManager {
         return (!Objects.equals(game.getPlayerBlack(), null) || !Objects.equals(game.getPlayerWhite(), null));
     }
 
-    public void addObserverSessionToGame(AuthRequest authRequest, String username, Session session, UserGameCommand command) throws BasicResponseException {
+    public void addObserverSessionToGame(String username, Session session, UserGameCommand command) throws BasicResponseException {
         int gameID = command.getGameID();
         GameData gameCopy = getChessGameData(gameID);
         // Creates container for game if it doesn't exist already
@@ -114,7 +114,6 @@ public class WebSocketGameManager {
     }
 
     public void makeMove(
-            AuthRequest authRequest,
             String username,
             UserGameCommand command,
             Session session)
@@ -177,13 +176,6 @@ public class WebSocketGameManager {
                 Integer.toString(move.getEndPosition().getRow());
     }
 
-    private ChessPosition parsePosition(String position) {
-        position = position.toLowerCase();
-        int col = position.charAt(0) - 'a' + 1;
-        int row = Character.getNumericValue(position.charAt(1));
-        return new ChessPosition(row, col);
-    }
-
     public GameData getChessGameData(int gameID) throws BasicResponseException {
         // pulls the gameData from the database for that game
         GameData gameData;
@@ -197,13 +189,6 @@ public class WebSocketGameManager {
         return gameData;
     }
 
-    public int getGameID(AuthRequest authRequest, String username) throws WebSocketException, UnauthorizedException, DataAccessException {
-        int gameID = ServerHandler.USER_SERVICE.getGameWithUser(authRequest, username);
-        if (gameID == -1) {
-            throw new WebSocketException("Error while adding Player Session to Game");
-        }
-        return gameID;
-    }
 
     private void sendMessage(ServerMessage msg, Session session) throws BasicResponseException {
         if (session == null) {
@@ -211,7 +196,9 @@ public class WebSocketGameManager {
             return;
         }
         try {
-            session.getRemote().sendString(new Gson().toJson(msg));
+            if (session.isOpen()) {
+                session.getRemote().sendString(new Gson().toJson(msg));
+            }
         } catch (IOException e) {
             throw new WebSocketException("Problem while sending message " + e.getMessage());
         } catch (Exception e) {
@@ -257,4 +244,71 @@ public class WebSocketGameManager {
         sendMessage(message, container.getPlayerWhite());
         messageAllObservers(message, container, currentSession);
     }
+
+    public void leaveGame(String username,
+                          UserGameCommand command,
+                          Session session) throws BasicResponseException {
+        int gameID = command.getGameID();
+
+        GameData chessGameData = getChessGameData(command.getGameID());
+        ChessGame chessGame = chessGameData.chessGame();
+        PlayerSessionContainer container = gameList.get(gameID);
+        boolean gameOver = (session == container.getPlayerBlack() &&
+                container.getPlayerWhite() != null) ||
+                (session == container.getPlayerWhite() && container.getPlayerBlack() != null);
+        ServerMessage gameOverMessage = new ServerMessage(NOTIFICATION, chessGame, username + " has left the game. ", false);
+
+        if (gameOver) {
+            try {
+                ServerHandler.USER_SERVICE.deleteGame(gameID);
+            } catch (DataAccessException e) {
+                throw new BasicResponseException("Error while trying to delete game from database", BasicResponseException.SERVER_ERROR);
+            }
+
+            gameOverMessage.setMessage(gameOverMessage.getMessage() + "The game is over");
+        }
+
+        sendMessageToAllOtherPlayers(gameList.get(gameID), gameOverMessage, session);
+    }
+
+    public boolean removeSessionFromGameAndReturnGameOver(int gameID, Session session) throws BasicResponseException {
+        if (gameID == -1) {
+            gameID = getGameIdFromSession(session);
+        }
+        GameData chessGame = getChessGameData(gameID);
+        PlayerSessionContainer container = gameList.get(gameID);
+        if (session == container.getPlayerBlack()) {
+            container.setPlayerBlack(null);
+            chessGame.setBlackUsername(null);
+            ServerHandler.USER_SERVICE.updateGame(chessGame);
+            // If the opponent has joined already, then the game has started and so the game needs to be over
+            return container.getPlayerWhite() != null;
+        } else if (session == container.getPlayerWhite()) {
+            container.setPlayerWhite(null);
+            chessGame.setWhiteUsername(null);
+            ServerHandler.USER_SERVICE.updateGame(chessGame);
+            return container.getPlayerBlack() != null;
+        } else {
+            for (Session observer : container.getObserverList()) {
+                if (session == observer) {
+                    container.getObserverList().remove(session);
+                    break;
+                }
+            }
+        }
+        return false;
+    }
+
+    public int getGameIdFromSession(Session session) {
+        for (var entry : gameList.entrySet()) {
+            PlayerSessionContainer container = entry.getValue();
+            if (session == container.getPlayerBlack() ||
+                    session == container.getPlayerWhite() ||
+                    container.getObserverList().contains(session)) {
+                return entry.getKey();
+            }
+        }
+        return -1;
+    }
 }
+

@@ -113,6 +113,7 @@ public class CommandHandler {
     public GameListResponseData observeGame(String[] params) throws BasicResponseException {
         int gameId = Integer.parseInt(params[0]);
         gameList = facade.listGames();
+        this.gameID = gameId;
         if (gameList == null) {
             throw new BasicResponseException("{ 'message': 'Error: there are currently no games to observe.'}", 403);
         }
@@ -127,6 +128,11 @@ public class CommandHandler {
         numPlayersJoined = 0;
         webSocketFacade.wsConnect(authData, gameId, UserGameCommand.CommandType.OBSERVE);
         return gameList.getGames().get(gameId - 1);
+    }
+
+    public void leaveGame() throws BasicResponseException {
+        webSocketFacade.leave(authData, this.gameID);
+        isGameOver = true;
     }
 
     // When receiving a message from WS, this is what is called
@@ -148,20 +154,23 @@ public class CommandHandler {
                 break;
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
-                clientUI.printRawString("\n");
                 clientUI.printMessage(msg);
+
                 currentGame = msg.getChessGame();
+                clientUI.printRawString("\n");
                 wsCommunicating = false;
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
+                    playingGameOutput(msg);
                 }
-                clientUI.printMessage(msg);
+                clientUI.printRawString("\n");
                 clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.ERROR: {
                 clientUI.printMessage(msg);
                 wsCommunicating = false;
+                clientUI.printRawString("\n");
                 clientUI.prompt();
                 break;
             }
@@ -175,20 +184,15 @@ public class CommandHandler {
                 wsCommunicating = false;
                 currentGame = msg.getChessGame();
                 observingGameOutput(msg);
+                clientUI.printRawString("\n");
                 clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
-                clientUI.printRawString("\n");
                 clientUI.printMessage(msg);
                 currentGame = msg.getChessGame();
+                clientUI.printRawString("\n");
                 wsCommunicating = false;
-                if (gameState == GameState.PREGAME && msg.isFromOtherPlayer()) {
-                    numPlayersJoined++;
-                }
-                if (numPlayersJoined == 2) {
-                    changeState(msg);
-                }
                 clientUI.prompt();
                 break;
             }
@@ -214,11 +218,7 @@ public class CommandHandler {
 
     public void observingGameOutput(ServerMessage msg) {
         clientUI.renderGame(null, false);
-        if (gameState == GameState.PREGAME) {
-            clientUI.printRawString("The game has not started yet, please wait for the game to start\n");
-        } else {
-            clientUI.printRawString(msg.getMessage());
-        }
+        clientUI.printRawString(msg.getMessage());
     }
 
     public void changeState(ServerMessage msg) {

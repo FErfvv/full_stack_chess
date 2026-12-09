@@ -54,15 +54,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 break;
             }
             case OBSERVE: {
-                connections.addObserverSessionToGame(authRequest, username, ctx.session, command);
+                connections.addObserverSessionToGame(username, ctx.session, command);
                 break;
             }
             case MAKE_MOVE: {
-                connections.makeMove(authRequest, username, command, ctx.session);
+                connections.makeMove(username, command, ctx.session);
                 break;
             }
             case LEAVE: {
-                System.out.println("Leaving");
+                connections.leaveGame(username, command, ctx.session);
                 break;
             }
             case RESIGN: {
@@ -73,8 +73,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     @Override
-    public void handleClose(WsCloseContext ctx) {
+    public void handleClose(WsCloseContext ctx) throws BasicResponseException {
         System.out.println("Websocket closed: status=" + ctx.status() + " reason=" + ctx.reason());
+        // Negative 1 indicates that it has to find the game based on the session.
+        connections.removeSessionFromGameAndReturnGameOver(-1, ctx.session);
     }
 
 }

@@ -3,12 +3,14 @@ package dataaccess;
 import chess.ChessGame;
 import exceptions.BadRequestException;
 import exceptions.ColorTakenException;
+import exceptions.DataAccessException;
 import exceptions.NoGameException;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
 import model.responses.GameListResponseData;
 
+import javax.xml.crypto.Data;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +24,16 @@ public class MemoryDataAccess implements DataAccess {
         users.clear();
         authDataHashMap.clear();
         gameList.clear();
+    }
+
+    @Override
+    public void deleteGame(int gameID) throws DataAccessException {
+        for (GameData game : gameList) {
+            if (game.gameID() == gameID) {
+                gameList.remove(game);
+                break;
+            }
+        }
     }
 
     @Override

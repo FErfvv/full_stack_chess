@@ -38,6 +38,8 @@ public interface DataAccess {
             BadRequestException,
             DataAccessException;
 
+    void deleteGame(int gameID) throws DataAccessException;
+
     // Create a new authorization.
     public void createAuth(AuthData authToken) throws DataAccessException;
 
