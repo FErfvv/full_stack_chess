@@ -242,7 +242,7 @@ public class ClientUI {
     }
 
     public void printMessage(ServerMessage serverMessage) {
-        System.out.printf("%s: %s%n", serverMessage.getServerMessageType(), serverMessage.getMessage());
+        System.out.printf("%n%s", serverMessage.getMessage());
     }
 
     public void printRawString(String rawMessage) {

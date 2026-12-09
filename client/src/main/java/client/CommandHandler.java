@@ -142,7 +142,7 @@ public class CommandHandler {
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && !msg.getMessage().isEmpty()) {
                     changeState(msg);
                 }
-
+                clientUI.printMessage(msg);
                 playingGameOutput(msg);
                 clientUI.prompt();
                 break;
@@ -155,7 +155,7 @@ public class CommandHandler {
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
                 }
-                playingGameOutput(msg);
+                clientUI.printMessage(msg);
                 clientUI.prompt();
                 break;
             }
@@ -189,7 +189,6 @@ public class CommandHandler {
                 if (numPlayersJoined == 2) {
                     changeState(msg);
                 }
-                observingGameOutput(msg);
                 clientUI.prompt();
                 break;
             }
@@ -223,9 +222,7 @@ public class CommandHandler {
     }
 
     public void changeState(ServerMessage msg) {
-        if (isObserving) {
-            clientUI.setState(State.OBSERVING);
-        } else {
+        if (!isObserving) {
             clientUI.setState(State.PLAYINGGAME);
         }
         gameState = GameState.PLAYING;
