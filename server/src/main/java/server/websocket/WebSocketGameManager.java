@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Objects;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import exceptions.*;
@@ -25,7 +27,7 @@ public class WebSocketGameManager {
     public WebSocketGameManager() {
     }
 
-    public boolean sendMessageToOtherPlayer(ServerMessage message, Session currentSession) throws IOException {
+    public boolean sendMessageToOtherPlayer(ServerMessage message, Session currentSession) throws WebSocketException {
         Session otherPlayer = null;
         for (PlayerSessionContainer playerSessionContainer : gameList.values()) {
             if (playerSessionContainer.getPlayerBlack() == currentSession || playerSessionContainer.getPlayerWhite() == currentSession) {
@@ -36,7 +38,11 @@ public class WebSocketGameManager {
             return false;
         }
         if (otherPlayer.isOpen()) {
-            otherPlayer.getRemote().sendString(new Gson().toJson(message));
+            try {
+                otherPlayer.getRemote().sendString(new Gson().toJson(message));
+            } catch (IOException e) {
+                throw new WebSocketException("Problem while converting response to Json");
+            }
             return true;
         }
         return false;
@@ -55,12 +61,13 @@ public class WebSocketGameManager {
      *                               it creates that instance and then returns false to let the program know
      *                               that the other player hasn't joined yet.
      */
-    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws BasicResponseException {
+    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session) throws BasicResponseException, IOException {
         // Gets the id of the game with that user. if there is none, throw an exception
         int gameID = getGameID(authRequest, username);
         GameData gameCopy = getChessGameData(gameID);
 
         // Default message type is LOAD_GAME
+
         ServerMessage.ServerMessageType messageType = LOAD_GAME;
         PlayerSessionContainer game = gameList.get(gameID);
         boolean alreadyExists = game != null;
@@ -90,7 +97,11 @@ public class WebSocketGameManager {
         if (session.isOpen()) {
             ServerMessage serverMessage = new ServerMessage(messageType, gameCopy.chessGame(), message);
             sendMessage(serverMessage, session);
+            sendMessageToOtherPlayer(serverMessage, session);
         }
+        ServerMessage messageToObservers = new ServerMessage(NOTIFICATION, gameCopy.chessGame(), message = String.format("%s has joined the game", getOpponentName(gameCopy, username)));
+        messageAllObservers(messageToObservers, game);
+        sendMessageToOtherPlayer(messageToObservers, session);
     }
 
     private boolean checkIfHasPlayers(PlayerSessionContainer game) {
@@ -166,10 +177,37 @@ public class WebSocketGameManager {
         System.out.println("Sending message");
         System.out.println("Message Type: " + serverResponse.getServerMessageType());
         sendMessage(serverResponse, session);
+        sendMessageToOtherPlayer(serverResponse, session);
+
+        if (serverResponse.getServerMessageType() == LOAD_GAME) {
+            serverResponse.setServerMessageType(NOTIFICATION);
+            serverResponse.setMessage(username + " has moved: " + convertChessMoveToText(command.getChessMove()));
+            messageAllObservers(serverResponse, gameList.get(gameID));
+            sendMessageToOtherPlayer(serverResponse, session);
+        }
         serverResponse.setServerMessageType(DISPLAY_OBSERVED_GAME);
         messageAllObservers(serverResponse, gameList.get(gameID));
+
+
     }
 
+    private String convertChessMoveToText(ChessMove move) {
+        String stringMove = "";
+        char colStart = (char) ('a' + move.getStartPosition().getColumn() - 1);
+        char colEnd = (char) ('a' + move.getEndPosition().getColumn() - 1);
+        return colStart +
+                Integer.toString(move.getStartPosition().getRow()) +
+                " " +
+                colEnd +
+                Integer.toString(move.getEndPosition().getRow());
+    }
+
+    private ChessPosition parsePosition(String position) {
+        position = position.toLowerCase();
+        int col = position.charAt(0) - 'a' + 1;
+        int row = Character.getNumericValue(position.charAt(1));
+        return new ChessPosition(row, col);
+    }
 
     public GameData getChessGameData(int gameID) throws DataAccessException {
         // pulls the gameData from the database for that game
@@ -190,7 +228,6 @@ public class WebSocketGameManager {
     private void sendMessage(ServerMessage msg, Session session) throws BasicResponseException {
         try {
             session.getRemote().sendString(new Gson().toJson(msg));
-            sendMessageToOtherPlayer(msg, session);
         } catch (IOException e) {
             throw new WebSocketException("Problem while converting response to Json");
         } catch (Exception e) {
