@@ -138,10 +138,9 @@ public class WebSocketGameManager {
             Session session)
 
             throws BasicResponseException, IOException {
-
-        ChessGame chessGame = makeMoveAndUpdateGame(command, session);
         PlayerSessionContainer container = gameList.get(command.getGameID());
-        checkTurn(chessGame, session, container);
+        ChessGame chessGame = makeMoveAndUpdateGame(command, session, container);
+
         ServerMessage loadGameServerMessage = new ServerMessage(LOAD_GAME, chessGame, null, true);
         sendMessage(loadGameServerMessage, session);
         sendMessageToAllOtherPlayers(container, loadGameServerMessage, session);
@@ -186,9 +185,10 @@ public class WebSocketGameManager {
         }
     }
 
-    private ChessGame makeMoveAndUpdateGame(UserGameCommand command, Session session) throws BasicResponseException {
+    private ChessGame makeMoveAndUpdateGame(UserGameCommand command, Session session, PlayerSessionContainer container) throws BasicResponseException {
         GameData chessGameData = getChessGameData(command.getGameID());
         ChessGame chessGame = chessGameData.chessGame();
+        checkTurn(chessGame, session, container);
         try {
             chessGame.makeMove(command.getMove());
         } catch (InvalidMoveException e) {
