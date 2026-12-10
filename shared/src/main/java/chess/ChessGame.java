@@ -245,19 +245,24 @@ public class ChessGame {
                         board.getPiece(piecePos).getPieceType() == ChessPiece.PieceType.KING)) {
                     continue;
                 }
-
-
                 Collection<ChessMove> moves = attackingPiece.pieceMoves(board, currentPos);
-                for (ChessMove move : moves) {
-                    if (move.getEndPosition().equals(piecePos)) {
-                        if (attackingPiece.getPieceType() == ChessPiece.PieceType.KING) {
-                            if (!canMakeMove(move)) {
-                                continue;
-                            }
-                        }
-                        return true;
+                if (loopThroughMoves(moves, piecePos, attackingPiece)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean loopThroughMoves(Collection<ChessMove> moves, ChessPosition piecePos, ChessPiece attackingPiece) {
+        for (ChessMove move : moves) {
+            if (move.getEndPosition().equals(piecePos)) {
+                if (attackingPiece.getPieceType() == ChessPiece.PieceType.KING) {
+                    if (!canMakeMove(move)) {
+                        continue;
                     }
                 }
+                return true;
             }
         }
         return false;

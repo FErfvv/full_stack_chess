@@ -167,11 +167,7 @@ public class ClientUI {
                 }
                 break;
             case "leave":
-                try {
-                    commandHandler.leaveGame();
-                } catch (BasicResponseException e) {
-                    System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
-                }
+                leaveGame();
                 state = State.SIGNEDIN;
                 break;
             case "resign":
@@ -192,14 +188,18 @@ public class ClientUI {
         }
     }
 
+    private void leaveGame() {
+        try {
+            commandHandler.leaveGame();
+        } catch (BasicResponseException e) {
+            System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
+        }
+    }
+
     private void handleObservingGame(String command, String[] params) {
         switch (command) {
             case "leave":
-                try {
-                    commandHandler.leaveGame();
-                } catch (BasicResponseException e) {
-                    System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
-                }
+                leaveGame();
                 state = State.SIGNEDIN;
                 break;
             case "help":

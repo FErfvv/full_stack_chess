@@ -209,16 +209,6 @@ public class CommandHandler {
         }
     }
 
-    public void playingGameOutput(ServerMessage msg) {
-        if (gameState == GameState.PREGAME) {
-            clientUI.printRawString("The game has not started yet, please wait for the game to start\n");
-        } else if (isPlayersTurn()) {
-            clientUI.printRawString("****It's your turn! Type 'help' to know how to input the moves****\n");
-        } else {
-            clientUI.printRawString("****Your opponent is taking their turn****\n");
-        }
-    }
-
     public void changeState(ServerMessage msg) {
         if (!isObserving) {
             clientUI.setState(State.PLAYINGGAME);

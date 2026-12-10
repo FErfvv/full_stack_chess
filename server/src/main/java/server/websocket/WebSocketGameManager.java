@@ -58,7 +58,11 @@ public class WebSocketGameManager {
      *                               it creates that instance and then returns false to let the program know
      *                               that the other player hasn't joined yet.
      */
-    public void addPlayerSessionToGame(AuthRequest authRequest, String username, Session session, UserGameCommand command) throws BasicResponseException, IOException {
+    public void addPlayerSessionToGame(
+            AuthRequest authRequest,
+            String username,
+            Session session,
+            UserGameCommand command) throws BasicResponseException, IOException {
         // Gets the id of the game with that user. if there is none, throw an exception
         int gameID = command.getGameID();
 
@@ -108,11 +112,6 @@ public class WebSocketGameManager {
         sendMessageToAllOtherPlayers(gameContainer, notification, session);
     }
 
-
-    private boolean checkIfHasPlayers(PlayerSessionContainer game) {
-        return (!Objects.equals(game.getPlayerBlack(), null) || !Objects.equals(game.getPlayerWhite(), null));
-    }
-
     public void addObserverSessionToGame(String username, Session session, UserGameCommand command) throws BasicResponseException {
         int gameID = command.getGameID();
         GameData gameCopy = getChessGameData(gameID, false);
@@ -129,13 +128,6 @@ public class WebSocketGameManager {
         sendMessageFromObserver(notification, gameContainer, session);
     }
 
-
-    public String getOpponentName(GameData data, String username) {
-        if (Objects.equals(data.blackUsername(), username)) {
-            return data.whiteUsername();
-        }
-        return data.blackUsername();
-    }
 
     public void makeMove(
             String username,
@@ -162,7 +154,9 @@ public class WebSocketGameManager {
 
     }
 
-    private void checkTurn(ChessGame chessGame, Session session, PlayerSessionContainer container) throws BasicResponseException {
+    private void checkTurn(ChessGame chessGame,
+                           Session session,
+                           PlayerSessionContainer container) throws BasicResponseException {
         if (Objects.equals(container.getPlayerBlack(), session)) {
             if (chessGame.getTeamTurn() == ChessGame.TeamColor.WHITE) {
                 throw new BasicResponseException("Player tried to move on wrong turn", BasicResponseException.BAD_REQUEST);
@@ -196,7 +190,9 @@ public class WebSocketGameManager {
         }
     }
 
-    private ChessGame makeMoveAndUpdateGame(UserGameCommand command, Session session, PlayerSessionContainer container) throws BasicResponseException {
+    private ChessGame makeMoveAndUpdateGame(UserGameCommand command,
+                                            Session session,
+                                            PlayerSessionContainer container) throws BasicResponseException {
         GameData chessGameData = getChessGameData(command.getGameID(), false);
         ChessGame chessGame = chessGameData.chessGame();
         checkTurn(chessGame, session, container);
@@ -205,7 +201,9 @@ public class WebSocketGameManager {
         } catch (InvalidMoveException e) {
             throw new BasicResponseException("Invalid Move", BasicResponseException.BAD_REQUEST);
         } catch (Exception e) {
-            throw new BasicResponseException(String.format("Server Error while trying to move piece: %s", e.getMessage()), BasicResponseException.SERVER_ERROR);
+            throw new BasicResponseException(
+                    String.format("Server Error while trying to move piece: %s",
+                            e.getMessage()), BasicResponseException.SERVER_ERROR);
         }
         chessGameData.setChessGame(chessGame);
         ServerHandler.USER_SERVICE.updateGame(chessGameData);
@@ -254,7 +252,9 @@ public class WebSocketGameManager {
         }
     }
 
-    private void sendMessageToAllOtherPlayers(PlayerSessionContainer container, ServerMessage msg, Session session) throws BasicResponseException {
+    private void sendMessageToAllOtherPlayers(PlayerSessionContainer container,
+                                              ServerMessage msg,
+                                              Session session) throws BasicResponseException {
         sendMessageToOtherPlayer(msg, container, session);
         messageAllObservers(msg, container, null);
     }
@@ -268,7 +268,9 @@ public class WebSocketGameManager {
         }
     }
 
-    public void sendMessageEveryoneExceptGiven(ServerMessage message, PlayerSessionContainer container, Session session) throws BasicResponseException {
+    public void sendMessageEveryoneExceptGiven(ServerMessage message,
+                                               PlayerSessionContainer container,
+                                               Session session) throws BasicResponseException {
         if (Objects.equals(container.getPlayerWhite(), session) || Objects.equals(container.getPlayerBlack(), session)) {
             sendMessageToOtherPlayer(message, container, session);
             messageAllObservers(message, container, null);
@@ -279,7 +281,9 @@ public class WebSocketGameManager {
         }
     }
 
-    public void sendMessageToOtherPlayer(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
+    public void sendMessageToOtherPlayer(ServerMessage message,
+                                         PlayerSessionContainer container,
+                                         Session currentSession) throws BasicResponseException {
         if (currentSession == null) {
             return;
         }
@@ -298,7 +302,9 @@ public class WebSocketGameManager {
         }
     }
 
-    public void sendMessageFromObserver(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
+    public void sendMessageFromObserver(ServerMessage message,
+                                        PlayerSessionContainer container,
+                                        Session currentSession) throws BasicResponseException {
         sendMessage(message, container.getPlayerBlack());
         sendMessage(message, container.getPlayerWhite());
         messageAllObservers(message, container, currentSession);

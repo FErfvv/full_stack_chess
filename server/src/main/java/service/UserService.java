@@ -104,18 +104,6 @@ public final class UserService {
         return username;
     }
 
-    public int getGameWithUser(AuthRequest authRequest, String username) throws UnauthorizedException, DataAccessException {
-        List<GameListResponseData> gameList = this.listGames(authRequest);
-        for (GameListResponseData game : gameList) {
-            if (Objects.equals(game.blackUsername(), username) || Objects.equals(game.whiteUsername(), username)) {
-                return game.gameID();
-            }
-        }
-        return -1;
-    }
-
-
-
     public GameData getGame(String id) throws DataAccessException {
         return myDataAccess.getGame(id);
     }
