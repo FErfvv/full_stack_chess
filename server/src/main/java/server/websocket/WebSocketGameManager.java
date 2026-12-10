@@ -1,5 +1,6 @@
 package server.websocket;
 
+import java.awt.*;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Objects;
@@ -267,6 +268,17 @@ public class WebSocketGameManager {
         }
     }
 
+    public void sendMessageEveryoneExceptGiven(ServerMessage message, PlayerSessionContainer container, Session session) throws BasicResponseException {
+        if (Objects.equals(container.getPlayerWhite(), session) || Objects.equals(container.getPlayerBlack(), session)) {
+            sendMessageToOtherPlayer(message, container, session);
+            messageAllObservers(message, container, null);
+        } else {
+            sendMessage(message, container.getPlayerWhite());
+            sendMessage(message, container.getPlayerBlack());
+            messageAllObservers(message, container, session);
+        }
+    }
+
     public void sendMessageToOtherPlayer(ServerMessage message, PlayerSessionContainer container, Session currentSession) throws BasicResponseException {
         if (currentSession == null) {
             return;
@@ -296,9 +308,10 @@ public class WebSocketGameManager {
                           UserGameCommand command,
                           Session session) throws BasicResponseException {
         int gameID = command.getGameID();
+        PlayerSessionContainer container = gameList.get(gameID);
+        boolean isPlayer = Objects.equals(container.getPlayerWhite(), session) || Objects.equals(container.getPlayerBlack(), session);
 
         removeSessionFromGameAndReturnGameOver(gameID, session);
-        PlayerSessionContainer container = gameList.get(gameID);
         boolean gameOver = (session == container.getPlayerBlack() &&
                 container.getPlayerWhite() != null) ||
                 (session == container.getPlayerWhite() && container.getPlayerBlack() != null);
@@ -314,10 +327,10 @@ public class WebSocketGameManager {
 
             gameOverMessage.setMessage(gameOverMessage.getMessage() + "The game is over");
         }
-        if (Objects.equals(container.getPlayerWhite(), session) || Objects.equals(container.getPlayerBlack(), session)) {
+        if (isPlayer) {
             sendMessageToAllOtherPlayers(gameList.get(gameID), gameOverMessage, session);
         } else {
-            messageAllObservers(gameOverMessage, container, session);
+            sendMessageEveryoneExceptGiven(gameOverMessage, container, session);
         }
 
     }

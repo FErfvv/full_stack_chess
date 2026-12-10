@@ -17,6 +17,7 @@ import server.ServerHandler;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessage;
 
+import java.awt.*;
 import java.io.IOException;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
@@ -78,5 +79,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         // Negative 1 indicates that it has to find the game based on the session.
         connections.removeSessionFromGameAndReturnGameOver(-1, ctx.session);
     }
+
 
 }
