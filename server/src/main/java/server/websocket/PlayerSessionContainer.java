@@ -9,6 +9,16 @@ import java.util.ArrayList;
 public class PlayerSessionContainer {
     private ArrayList<Session> observerList = new ArrayList<>();
 
+    private boolean gameInProgress = false;
+
+    public void setGameInProgress(boolean gameInProgress) {
+        this.gameInProgress = gameInProgress;
+    }
+
+    public boolean isGameInProgress() {
+        return gameInProgress;
+    }
+
     public Session getPlayerWhite() {
         return playerWhite;
     }

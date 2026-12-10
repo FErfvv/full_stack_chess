@@ -98,6 +98,7 @@ public class WebSocketGameManager {
 
         if (hasOtherPlayerJoined(gameContainer, playerColor)) {
             notification.setMessage(notification.getMessage() + "The game has started");
+            gameContainer.setGameInProgress(true);
         }
 
         sendMessageToAllOtherPlayers(gameContainer, notification, session);
@@ -138,7 +139,11 @@ public class WebSocketGameManager {
             Session session)
 
             throws BasicResponseException, IOException {
+        ;
         PlayerSessionContainer container = gameList.get(command.getGameID());
+        if (!container.isGameInProgress()) {
+            throw new BasicResponseException("Move not allowed, the game is not in progress", BasicResponseException.BAD_REQUEST);
+        }
         ChessGame chessGame = makeMoveAndUpdateGame(command, session, container);
 
         ServerMessage loadGameServerMessage = new ServerMessage(LOAD_GAME, chessGame, null, true);
@@ -295,6 +300,7 @@ public class WebSocketGameManager {
         ServerMessage gameOverMessage = new ServerMessage(NOTIFICATION, null, username + " has left the game. ", false);
 
         if (gameOver) {
+            container.setGameInProgress(false);
             try {
                 ServerHandler.USER_SERVICE.deleteGame(gameID);
             } catch (DataAccessException e) {
@@ -305,6 +311,24 @@ public class WebSocketGameManager {
         }
 
         sendMessageToAllOtherPlayers(gameList.get(gameID), gameOverMessage, session);
+    }
+
+    public void resignFromGame(String username,
+                               UserGameCommand command,
+                               Session session) throws BasicResponseException {
+        int gameID = command.getGameID();
+
+        PlayerSessionContainer container = gameList.get(gameID);
+        if (!container.isGameInProgress()) {
+            throw new BasicResponseException("The game is already over, you cannot resign again.", BasicResponseException.BAD_REQUEST);
+        }
+        if (session != container.getPlayerBlack() && session != container.getPlayerWhite()) {
+            throw new BasicResponseException("Observers cannot resign", BasicResponseException.BAD_REQUEST);
+        }
+        container.setGameInProgress(false);
+        ServerMessage notification = new ServerMessage(NOTIFICATION, null, username + " has resigned. The game is over.", true);
+        sendMessage(notification, session);
+        sendMessageToAllOtherPlayers(container, notification, session);
     }
 
     public boolean removeSessionFromGameAndReturnGameOver(int gameID, Session session) throws BasicResponseException {
@@ -320,6 +344,7 @@ public class WebSocketGameManager {
         }
         GameData chessGame = getChessGameData(gameID, true);
         if (session == container.getPlayerBlack()) {
+            container.setGameInProgress(false);
             container.setPlayerBlack(null);
             if (chessGame != null) {
                 chessGame.setBlackUsername(null);
@@ -328,6 +353,7 @@ public class WebSocketGameManager {
             // If the opponent has joined already, then the game has started and so the game needs to be over
             return container.getPlayerWhite() != null;
         } else if (session == container.getPlayerWhite()) {
+            container.setGameInProgress(false);
             container.setPlayerWhite(null);
             if (chessGame != null) {
                 chessGame.setWhiteUsername(null);
