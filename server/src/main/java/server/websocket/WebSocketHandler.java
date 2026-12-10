@@ -66,7 +66,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 break;
             }
             case RESIGN: {
-                System.out.println("Resigning");
+                connections.leaveGame(username, command, ctx.session);
                 break;
             }
         }

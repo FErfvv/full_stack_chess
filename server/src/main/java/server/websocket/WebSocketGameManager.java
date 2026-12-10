@@ -70,7 +70,7 @@ public class WebSocketGameManager {
             throw new BasicResponseException(e.getMessage() != null ? e.getMessage() : "Error accessing data",
                     BasicResponseException.SERVER_ERROR);
         }
-        GameData gameCopy = getChessGameData(gameID);
+        GameData gameCopy = getChessGameData(gameID, false);
         // Creates container for game if it doesn't exist already
         if (!gameList.containsKey(gameID)) {
             gameList.put(gameID, new PlayerSessionContainer());
@@ -110,7 +110,7 @@ public class WebSocketGameManager {
 
     public void addObserverSessionToGame(String username, Session session, UserGameCommand command) throws BasicResponseException {
         int gameID = command.getGameID();
-        GameData gameCopy = getChessGameData(gameID);
+        GameData gameCopy = getChessGameData(gameID, false);
         // Creates container for game if it doesn't exist already
         if (!gameList.containsKey(gameID)) {
             gameList.put(gameID, new PlayerSessionContainer());
@@ -186,7 +186,7 @@ public class WebSocketGameManager {
     }
 
     private ChessGame makeMoveAndUpdateGame(UserGameCommand command, Session session, PlayerSessionContainer container) throws BasicResponseException {
-        GameData chessGameData = getChessGameData(command.getGameID());
+        GameData chessGameData = getChessGameData(command.getGameID(), false);
         ChessGame chessGame = chessGameData.chessGame();
         checkTurn(chessGame, session, container);
         try {
@@ -212,7 +212,7 @@ public class WebSocketGameManager {
                 Integer.toString(move.getEndPosition().getRow());
     }
 
-    public GameData getChessGameData(int gameID) throws BasicResponseException {
+    public GameData getChessGameData(int gameID, boolean allowNull) throws BasicResponseException {
         // pulls the gameData from the database for that game
         GameData gameData;
         try {
@@ -220,7 +220,7 @@ public class WebSocketGameManager {
         } catch (DataAccessException e) {
             throw new BasicResponseException("Error while trying to get chess game data on move", BasicResponseException.SERVER_ERROR);
         }
-        if (gameData == null) {
+        if (gameData == null && !allowNull) {
             throw new BasicResponseException("Error: game does not exist", BasicResponseException.BAD_REQUEST);
         }
         return gameData;
@@ -287,8 +287,7 @@ public class WebSocketGameManager {
                           Session session) throws BasicResponseException {
         int gameID = command.getGameID();
 
-        GameData chessGameData = getChessGameData(command.getGameID());
-        ChessGame chessGame = chessGameData.chessGame();
+        removeSessionFromGameAndReturnGameOver(gameID, session);
         PlayerSessionContainer container = gameList.get(gameID);
         boolean gameOver = (session == container.getPlayerBlack() &&
                 container.getPlayerWhite() != null) ||
@@ -319,17 +318,21 @@ public class WebSocketGameManager {
         if (container == null) {
             return false;
         }
-        GameData chessGame = getChessGameData(gameID);
+        GameData chessGame = getChessGameData(gameID, true);
         if (session == container.getPlayerBlack()) {
             container.setPlayerBlack(null);
-            chessGame.setBlackUsername(null);
-            ServerHandler.USER_SERVICE.updateGame(chessGame);
+            if (chessGame != null) {
+                chessGame.setBlackUsername(null);
+                ServerHandler.USER_SERVICE.updateGame(chessGame);
+            }
             // If the opponent has joined already, then the game has started and so the game needs to be over
             return container.getPlayerWhite() != null;
         } else if (session == container.getPlayerWhite()) {
             container.setPlayerWhite(null);
-            chessGame.setWhiteUsername(null);
-            ServerHandler.USER_SERVICE.updateGame(chessGame);
+            if (chessGame != null) {
+                chessGame.setWhiteUsername(null);
+                ServerHandler.USER_SERVICE.updateGame(chessGame);
+            }
             return container.getPlayerBlack() != null;
         } else {
             for (Session observer : container.getObserverList()) {
