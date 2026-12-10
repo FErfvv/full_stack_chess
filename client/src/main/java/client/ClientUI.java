@@ -1,6 +1,7 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import exceptions.BasicResponseException;
@@ -47,7 +48,8 @@ public class ClientUI {
 
     private static final Map<String, Integer> OBSERVE_CMDS = Map.ofEntries(
             entry("leave", 0),
-            entry("help", 0)
+            entry("help", 0),
+            entry("highlight", 1)
     );
 
     public ClientUI(String url) throws BasicResponseException {
@@ -174,19 +176,63 @@ public class ClientUI {
                 if (commandHandler.isGameOver()) {
                     System.out.print("The game has finished, there is no need to resign");
                 }
-                break;
-            case "highlight":
                 try {
-                    ArrayList<ChessPosition> endPositions = commandHandler.getPiecePossibleMoves(params);
-                    renderGame(endPositions, true);
+                    commandHandler.resign();
                 } catch (BasicResponseException e) {
                     System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
                 }
+
+                break;
+            case "highlight":
+                highlight(params);
                 break;
             case "help":
                 break;
         }
     }
+
+    public void highlight(String[] params) {
+        try {
+            ArrayList<ChessPosition> endPositions = commandHandler.getPiecePossibleMoves(params);
+            renderGame(endPositions, true);
+        } catch (BasicResponseException e) {
+            System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
+        }
+    }
+
+    public ChessPiece.PieceType getPromotionPiece() {
+        System.out.println("Congrats! You can promote you piece. Please input one of the following values:");
+        System.out.print("""
+                - queen
+                - knight
+                - bishop
+                - rook
+                """);
+        System.out.print("What piece do you want to promote your pawn to: ");
+        boolean inputNotValid = true;
+        String input = "";
+        while (inputNotValid) {
+            inputNotValid = false;
+            input = new Scanner(System.in).nextLine();
+            if (!List.of("queen", "knight", "bishop", "rook").contains(input)) {
+                inputNotValid = true;
+                System.out.print("That input is not valid, please input a valid piece: ");
+            }
+        }
+
+        switch (input) {
+            case "queen":
+                return ChessPiece.PieceType.QUEEN;
+            case "knight":
+                return ChessPiece.PieceType.KNIGHT;
+            case "bishop":
+                return ChessPiece.PieceType.BISHOP;
+            case "rook":
+                return ChessPiece.PieceType.ROOK;
+        }
+        return null;
+    }
+
 
     private void leaveGame() {
         try {
@@ -203,6 +249,9 @@ public class ClientUI {
                 state = State.SIGNEDIN;
                 break;
             case "help":
+                break;
+            case "highlight":
+                highlight(params);
                 break;
         }
     }

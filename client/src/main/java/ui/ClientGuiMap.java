@@ -86,8 +86,11 @@ public class ClientGuiMap {
     public static String observingHelp() {
         return String.format("""
                         %sleave%s - the game
-                        %shelp%s - with possible commands%s
+                        %shelp%s - with possible commands
+                        %shighlight <POSITION>%s - legal moves (ex: highlight d7)%s
                         """,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
                 EscapeSequences.SET_TEXT_COLOR_GREEN,
                 EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
                 EscapeSequences.SET_TEXT_COLOR_GREEN,

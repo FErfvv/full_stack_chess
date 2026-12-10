@@ -50,13 +50,10 @@ public class WebSocketFacade extends Endpoint {
 
     @Override
     public void onClose(Session session, CloseReason closeReason) {
-        System.out.println("Client WS closed: " + closeReason);
     }
 
     @Override
     public void onError(Session session, Throwable thr) {
-        System.out.println("Client WS error: " + thr);
-        thr.printStackTrace();
     }
 
     public void wsConnect(AuthData authdata, int gameID, UserGameCommand.CommandType type) throws BasicResponseException {
@@ -83,6 +80,11 @@ public class WebSocketFacade extends Endpoint {
         } catch (IOException e) {
             throw new BasicResponseException(e.getMessage(), BasicResponseException.SERVER_ERROR);
         }
+    }
+
+    public void resign(AuthData authdata, int gameID) throws BasicResponseException {
+        sendMessage(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authdata.authToken(), gameID, null));
+
     }
 
 

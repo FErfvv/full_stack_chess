@@ -2,6 +2,7 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPiece;
 import chess.ChessPosition;
 import client.websocket.WebSocketFacade;
 import exceptions.BasicResponseException;
@@ -133,6 +134,11 @@ public class CommandHandler {
         isObserving = false;
     }
 
+    public void resign() throws BasicResponseException {
+        webSocketFacade.resign(authData, this.gameID);
+        isGameOver = true;
+    }
+
     // When receiving a message from WS, this is what is called
     public void updateUser(ServerMessage msg) {
         if (isObserving) {
@@ -166,7 +172,7 @@ public class CommandHandler {
                 if (msg.getMessage().contains("checkmated")) {
                     clientUI.setState(State.GAMEOVER);
                 }
-                if (msg.getMessage().contains("over")) {
+                if (msg.getMessage().contains("over") || msg.getMessage().contains("resign")) {
                     clientUI.setState(State.GAMEOVER);
                 }
                 clientUI.prompt();
@@ -221,7 +227,7 @@ public class CommandHandler {
         try {
             ChessPosition start = parsePosition(params[0]);
             ChessPosition end = parsePosition(params[1]);
-            ChessMove move = new ChessMove(start, end, null);
+            ChessMove move = new ChessMove(start, end, getPromotionPiece(start, end));
             webSocketFacade.move(authData, gameID, move);
             wsCommunicating = true;
         } catch (Exception e) {
@@ -235,6 +241,20 @@ public class CommandHandler {
         int col = position.charAt(0) - 'a' + 1;
         int row = Character.getNumericValue(position.charAt(1));
         return new ChessPosition(row, col);
+    }
+
+    private ChessPiece.PieceType getPromotionPiece(ChessPosition start, ChessPosition end) {
+        if (currentGame.getBoard().getPiece(start) == null) {
+            return null;
+        }
+        if (currentGame.getBoard().getPiece(start).getPieceType() != ChessPiece.PieceType.PAWN) {
+            return null;
+        }
+        if ((getTeamColor() == ChessGame.TeamColor.WHITE && end.getRow() == 8)
+                || getTeamColor() == ChessGame.TeamColor.BLACK && end.getRow() == 1) {
+            return clientUI.getPromotionPiece();
+        }
+        return null;
     }
 
     public ArrayList<ChessPosition> getPiecePossibleMoves(String[] params) throws BasicResponseException {
