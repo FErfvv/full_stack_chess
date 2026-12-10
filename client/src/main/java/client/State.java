@@ -6,5 +6,6 @@ public enum State {
     QUIT,
     PLAYINGGAME,
     OBSERVING,
-    WAITING_FOR_PLAYER
+    WAITING_FOR_PLAYER,
+    GAMEOVER
 }

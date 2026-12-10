@@ -92,15 +92,18 @@ public class WebSocketGameManager {
         addPlayerToCorrectColor(gameContainer, playerColor, session);
 
         ServerMessage response = new ServerMessage(LOAD_GAME, gameCopy.chessGame(), null, true);
-        sendMessage(response, session);
+
         ServerMessage notification = new ServerMessage(NOTIFICATION, null, username + "has joined the game playing " + playerColor, true);
 
 
         if (hasOtherPlayerJoined(gameContainer, playerColor)) {
-            notification.setMessage(notification.getMessage() + "The game has started");
+            notification.setMessage(notification.getMessage() + ". The game has started");
             gameContainer.setGameInProgress(true);
+            response.setGameInProgress(true);
+            notification.setGameInProgress(true);
         }
 
+        sendMessage(response, session);
         sendMessageToAllOtherPlayers(gameContainer, notification, session);
     }
 
@@ -177,9 +180,11 @@ public class WebSocketGameManager {
 
         if (chessGame.isInCheckmate(chessGame.getTeamTurn())) {
             serverResponse.setMessage(String.format("%s has been checkmated", chessGame.getTeamTurn()));
+            container.setGameInProgress(false);
         } else if (chessGame.isInCheck(chessGame.getTeamTurn())) {
             serverResponse.setMessage(String.format("%s is in check!", chessGame.getTeamTurn()));
         } else if (chessGame.isInStalemate(chessGame.getTeamTurn())) {
+            container.setGameInProgress(false);
             serverResponse.setMessage(String.format("%s is in a stalemate", chessGame.getTeamTurn()));
         }
 
@@ -309,8 +314,12 @@ public class WebSocketGameManager {
 
             gameOverMessage.setMessage(gameOverMessage.getMessage() + "The game is over");
         }
+        if (Objects.equals(container.getPlayerWhite(), session) || Objects.equals(container.getPlayerBlack(), session)) {
+            sendMessageToAllOtherPlayers(gameList.get(gameID), gameOverMessage, session);
+        } else {
+            messageAllObservers(gameOverMessage, container, session);
+        }
 
-        sendMessageToAllOtherPlayers(gameList.get(gameID), gameOverMessage, session);
     }
 
     public void resignFromGame(String username,

@@ -16,6 +16,15 @@ public class ServerMessage {
     String message;
     String errorMessage;
     boolean isFromPlayer;
+    boolean gameInProgress;
+
+    public boolean isGameInProgress() {
+        return gameInProgress;
+    }
+
+    public void setGameInProgress(boolean gameInProgress) {
+        this.gameInProgress = gameInProgress;
+    }
 
     public enum ServerMessageType {
         LOAD_GAME,
@@ -33,6 +42,7 @@ public class ServerMessage {
         this.message = message;
         this.isFromPlayer = isFromPlayer;
     }
+
 
     public ServerMessageType getServerMessageType() {
         return this.serverMessageType;

@@ -247,6 +247,7 @@ public class ClientUI {
                 case PLAYINGGAME -> System.out.print("(Playing) >> ");
                 case OBSERVING -> System.out.print("(Observing) >> ");
                 case WAITING_FOR_PLAYER -> System.out.print("(Waiting for Opponent to Join) >> ");
+                case GAMEOVER -> System.out.print("(Game Over) >> ");
             }
         }
     }

@@ -146,6 +146,9 @@ public class CommandHandler {
                 wsCommunicating = false;
                 currentGame = msg.getGame();
                 clientUI.renderGame(null, true);
+                if (msg.isGameInProgress()) {
+                    changeState(msg);
+                }
 
                 clientUI.prompt();
                 break;
@@ -154,14 +157,16 @@ public class CommandHandler {
                 clientUI.printMessage(msg);
                 clientUI.printRawString("\n");
 
-                if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && msg.getMessage().contains("start")) {
+                if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && msg.isGameInProgress()) {
                     changeState(msg);
                 }
-                playingGameOutput(msg);
+
                 wsCommunicating = false;
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
-
+                }
+                if (msg.getMessage().contains("over")) {
+                    clientUI.setState(State.GAMEOVER);
                 }
                 clientUI.prompt();
                 break;
