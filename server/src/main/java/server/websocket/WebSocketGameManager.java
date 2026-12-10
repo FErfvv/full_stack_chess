@@ -146,7 +146,10 @@ public class WebSocketGameManager {
         sendMessage(loadGameServerMessage, session);
         sendMessageToAllOtherPlayers(container, loadGameServerMessage, session);
 
-        ServerMessage moveNotification = new ServerMessage(NOTIFICATION, null, username + " has moved: " + convertChessMoveToText(command.getMove()), true);
+        ServerMessage moveNotification = new ServerMessage(
+                NOTIFICATION,
+                null,
+                username + " has moved: " + convertChessMoveToText(command.getMove()), true);
         sendMessageToAllOtherPlayers(container, moveNotification, session);
 
 
@@ -316,20 +319,15 @@ public class WebSocketGameManager {
         int gameID = command.getGameID();
         PlayerSessionContainer container = gameList.get(gameID);
         boolean isPlayer = Objects.equals(container.getPlayerWhite(), session) || Objects.equals(container.getPlayerBlack(), session);
-
-        removeSessionFromGameAndReturnGameOver(gameID, session);
         boolean gameOver = (session == container.getPlayerBlack() &&
                 container.getPlayerWhite() != null) ||
                 (session == container.getPlayerWhite() && container.getPlayerBlack() != null);
+        removeSessionFromGameAndReturnGameOver(gameID, session);
+
         ServerMessage gameOverMessage = new ServerMessage(NOTIFICATION, null, username + " has left the game. ", false);
 
         if (gameOver) {
             container.setGameInProgress(false);
-            try {
-                ServerHandler.USER_SERVICE.deleteGame(gameID);
-            } catch (DataAccessException e) {
-                throw new BasicResponseException("Error while trying to delete game from database", BasicResponseException.SERVER_ERROR);
-            }
 
             gameOverMessage.setMessage(gameOverMessage.getMessage() + "The game is over");
         }

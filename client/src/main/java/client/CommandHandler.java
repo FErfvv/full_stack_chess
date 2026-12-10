@@ -83,10 +83,6 @@ public class CommandHandler {
         return clientTeamColor;
     }
 
-    private boolean isPlayersTurn() {
-        return currentGame != null && currentGame.getTeamTurn() == clientTeamColor;
-    }
-
     public ChessGame joinGame(String[] params) throws BasicResponseException {
         int gameId;
         try {
@@ -104,6 +100,7 @@ public class CommandHandler {
         clientTeamColor = playerColor.equals("WHITE") ? ChessGame.TeamColor.WHITE : ChessGame.TeamColor.BLACK;
         currentGame = new ChessGame();
         webSocketFacade = new WebSocketFacade(serverUrl, this);
+        gameState = GameState.PREGAME;
         webSocketFacade.wsConnect(authData, gameId, UserGameCommand.CommandType.CONNECT);
         isGameOver = false;
         wsCommunicating = true;
@@ -133,6 +130,7 @@ public class CommandHandler {
     public void leaveGame() throws BasicResponseException {
         webSocketFacade.leave(authData, this.gameID);
         isGameOver = true;
+        isObserving = false;
     }
 
     // When receiving a message from WS, this is what is called
@@ -164,6 +162,9 @@ public class CommandHandler {
                 wsCommunicating = false;
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
+                }
+                if (msg.getMessage().contains("checkmated")) {
+                    clientUI.setState(State.GAMEOVER);
                 }
                 if (msg.getMessage().contains("over")) {
                     clientUI.setState(State.GAMEOVER);
