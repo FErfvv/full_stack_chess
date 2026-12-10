@@ -18,17 +18,17 @@ public class UserGameCommand {
 
     private final Integer gameID;
 
-    public ChessMove getChessMove() {
-        return chessMove;
+    public ChessMove getMove() {
+        return move;
     }
 
-    private final ChessMove chessMove;
+    private final ChessMove move;
 
     public UserGameCommand(CommandType commandType, String authToken, Integer gameID, ChessMove move) {
         this.commandType = commandType;
         this.authToken = authToken;
         this.gameID = gameID;
-        this.chessMove = move;
+        this.move = move;
     }
 
     public enum CommandType {

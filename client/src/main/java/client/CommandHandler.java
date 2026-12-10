@@ -144,31 +144,30 @@ public class CommandHandler {
         switch (msg.getServerMessageType()) {
             case ServerMessage.ServerMessageType.LOAD_GAME: {
                 wsCommunicating = false;
-                currentGame = msg.getChessGame();
-                if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && !msg.getMessage().isEmpty()) {
-                    changeState(msg);
-                }
-                clientUI.printMessage(msg);
-                playingGameOutput(msg);
+                currentGame = msg.getGame();
+                clientUI.renderGame(null, true);
+
                 clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
                 clientUI.printMessage(msg);
-
-                currentGame = msg.getChessGame();
                 clientUI.printRawString("\n");
+
+                if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME && msg.getMessage().contains("start")) {
+                    changeState(msg);
+                }
+                playingGameOutput(msg);
                 wsCommunicating = false;
                 if (msg.isFromOtherPlayer() && gameState == GameState.PREGAME) {
                     changeState(msg);
-                    playingGameOutput(msg);
+
                 }
-                clientUI.printRawString("\n");
                 clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.ERROR: {
-                clientUI.printMessage(msg);
+                clientUI.printErrorMessage(msg);
                 wsCommunicating = false;
                 clientUI.printRawString("\n");
                 clientUI.prompt();
@@ -182,22 +181,22 @@ public class CommandHandler {
         switch (msg.getServerMessageType()) {
             case ServerMessage.ServerMessageType.LOAD_GAME: {
                 wsCommunicating = false;
-                currentGame = msg.getChessGame();
-                observingGameOutput(msg);
+                currentGame = msg.getGame();
+                clientUI.renderGame(null, false);
+
                 clientUI.printRawString("\n");
                 clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.NOTIFICATION: {
                 clientUI.printMessage(msg);
-                currentGame = msg.getChessGame();
                 clientUI.printRawString("\n");
                 wsCommunicating = false;
                 clientUI.prompt();
                 break;
             }
             case ServerMessage.ServerMessageType.ERROR: {
-                clientUI.printMessage(msg);
+                clientUI.printErrorMessage(msg);
                 wsCommunicating = false;
                 clientUI.prompt();
                 break;
@@ -206,7 +205,6 @@ public class CommandHandler {
     }
 
     public void playingGameOutput(ServerMessage msg) {
-        clientUI.renderGame(null, true);
         if (gameState == GameState.PREGAME) {
             clientUI.printRawString("The game has not started yet, please wait for the game to start\n");
         } else if (isPlayersTurn()) {
@@ -214,11 +212,6 @@ public class CommandHandler {
         } else {
             clientUI.printRawString("****Your opponent is taking their turn****\n");
         }
-    }
-
-    public void observingGameOutput(ServerMessage msg) {
-        clientUI.renderGame(null, false);
-        clientUI.printRawString(msg.getMessage());
     }
 
     public void changeState(ServerMessage msg) {

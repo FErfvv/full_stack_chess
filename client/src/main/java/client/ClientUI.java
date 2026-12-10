@@ -255,6 +255,10 @@ public class ClientUI {
         System.out.printf("%n%s", serverMessage.getMessage());
     }
 
+    public void printErrorMessage(ServerMessage serverMessage) {
+        System.out.printf("%n%s", serverMessage.getErrorMessage());
+    }
+
     public void printRawString(String rawMessage) {
         System.out.print(rawMessage);
     }

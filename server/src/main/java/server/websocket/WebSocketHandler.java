@@ -38,7 +38,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             ServerMessage error = new ServerMessage();
             error.setServerMessageType(ServerMessage.ServerMessageType.ERROR);
             String message = e.getMessage() != null ? e.getMessage() : "Unknown Error in handling message";
-            error.setMessage(message);
+            error.setErrorMessage(message);
             ctx.session.getRemote().sendString(new Gson().toJson(error));
         }
     }

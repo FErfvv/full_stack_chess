@@ -12,8 +12,9 @@ import java.util.Objects;
  */
 public class ServerMessage {
     ServerMessageType serverMessageType;
-    ChessGame chessGame;
+    ChessGame game;
     String message;
+    String errorMessage;
     boolean isFromPlayer;
 
     public enum ServerMessageType {
@@ -28,7 +29,7 @@ public class ServerMessage {
 
     public ServerMessage(ServerMessageType type, ChessGame game, String message, boolean isFromPlayer) {
         this.serverMessageType = type;
-        this.chessGame = game;
+        this.game = game;
         this.message = message;
         this.isFromPlayer = isFromPlayer;
     }
@@ -45,12 +46,12 @@ public class ServerMessage {
         return isFromPlayer;
     }
 
-    public ChessGame getChessGame() {
-        return this.chessGame;
+    public ChessGame getGame() {
+        return this.game;
     }
 
-    public void setChessGame(ChessGame chessGame) {
-        this.chessGame = chessGame;
+    public void setGame(ChessGame game) {
+        this.game = game;
     }
 
     public String getMessage() {
@@ -59,6 +60,14 @@ public class ServerMessage {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
     }
 
     @Override
