@@ -266,4 +266,39 @@ public class GameStatusTests {
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.WHITE), INCORRECT_WHITE_STALEMATE);
         Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_STALEMATE);
     }
+
+    /**
+     * Scenario from gameplay: c2c3 e7e6 b2b3 e8e7 c1a3.
+     * White bishop on a3 checks the black king on e7, but black still has escapes
+     * (block/capture/king move), so this must be check — not checkmate.
+     */
+    @Test
+    @DisplayName("Bishop a3 check is not checkmate (c2c3 e7e6 b2b3 e8e7 c1a3)")
+    public void bishopA3ChecksButNotCheckmate() throws InvalidMoveException {
+        var game = new ChessGame();
+
+        // White: c2 -> c3
+        game.makeMove(new ChessMove(new ChessPosition(2, 3), new ChessPosition(3, 3), null));
+        // Black: e7 -> e6
+        game.makeMove(new ChessMove(new ChessPosition(7, 5), new ChessPosition(6, 5), null));
+        // White: b2 -> b3
+        game.makeMove(new ChessMove(new ChessPosition(2, 2), new ChessPosition(3, 2), null));
+        // Black: e8 -> e7
+        game.makeMove(new ChessMove(new ChessPosition(8, 5), new ChessPosition(7, 5), null));
+        // White: c1 -> a3 (bishop checks king)
+        game.makeMove(new ChessMove(new ChessPosition(1, 3), new ChessPosition(3, 1), null));
+
+        Assertions.assertEquals(ChessGame.TeamColor.BLACK, game.getTeamTurn(),
+                "After white's bishop move it should be black's turn");
+        Assertions.assertTrue(game.isInCheck(ChessGame.TeamColor.BLACK), MISSING_BLACK_CHECK);
+        Assertions.assertFalse(game.isInCheckmate(ChessGame.TeamColor.BLACK),
+                "Black is only in check after Ba3; king still has legal escapes so this is not checkmate");
+        Assertions.assertFalse(game.isInStalemate(ChessGame.TeamColor.BLACK), INCORRECT_BLACK_STALEMATE);
+
+        // Helpful when debugging: black king on e7 should still have at least one valid move
+        var kingMoves = game.validMoves(new ChessPosition(7, 5));
+        Assertions.assertNotNull(kingMoves, "King should be on e7");
+        Assertions.assertFalse(kingMoves.isEmpty(),
+                "Black king on e7 should have at least one legal escape move; got: " + kingMoves);
+    }
 }

@@ -149,6 +149,9 @@ public class ChessGame {
          * If the king is being attacked, and it can't move to safe space, and it's being attacked
          * by multiple pieces, it's an automatic checkmate
          */
+        if (tracker.getAttackedPositions().size() < tracker.getKingFuturePos().size()) {
+            return false;
+        }
         if (tracker.isKingIsAttacked()
                 && tracker.getAttackedPositions().size() == tracker.getKingFuturePos().size() + 1
                 && tracker.getPosOfPiecesAttackingKing().size() > 1) {
@@ -291,8 +294,9 @@ public class ChessGame {
     }
 
     private Collection<ChessPosition> getAllEndPositions(ChessPosition piecePosition, CheckInfoTracker infoTracker) {
+        Collection<ChessMove> moves;
+        moves = board.getPiece(piecePosition).checkIfAttackingKing(board, piecePosition, infoTracker);
 
-        Collection<ChessMove> moves = board.getPiece(piecePosition).checkIfAttackingKing(board, piecePosition, infoTracker);
 
         Collection<ChessPosition> possiblePositions = new ArrayList<>();
         for (ChessMove move : moves) {

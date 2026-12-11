@@ -49,7 +49,8 @@ public class ClientUI {
     private static final Map<String, Integer> OBSERVE_CMDS = Map.ofEntries(
             entry("leave", 0),
             entry("help", 0),
-            entry("highlight", 1)
+            entry("highlight", 1),
+            entry("redraw", 0)
     );
 
     public ClientUI(String url) throws BasicResponseException {
@@ -176,6 +177,9 @@ public class ClientUI {
                 if (commandHandler.isGameOver()) {
                     System.out.print("The game has finished, there is no need to resign");
                 }
+                if (!playerDoesWantToResign()) {
+                    break;
+                }
                 try {
                     commandHandler.resign();
                 } catch (BasicResponseException e) {
@@ -194,7 +198,8 @@ public class ClientUI {
     public void highlight(String[] params) {
         try {
             ArrayList<ChessPosition> endPositions = commandHandler.getPiecePossibleMoves(params);
-            renderGame(endPositions, true);
+
+            renderGame(endPositions, !commandHandler.isObserving());
         } catch (BasicResponseException e) {
             System.out.println(new Gson().fromJson(e.getMessage(), ErrorResponseMessage.class).message());
         }
@@ -233,6 +238,12 @@ public class ClientUI {
         return null;
     }
 
+    public boolean playerDoesWantToResign() {
+        System.out.println("Are you sure you want to resign? (y/n)");
+        String input = new Scanner(System.in).nextLine();
+        return !(Objects.equals(input, "n") || Objects.equals(input, "no"));
+    }
+
 
     private void leaveGame() {
         try {
@@ -252,6 +263,9 @@ public class ClientUI {
                 break;
             case "highlight":
                 highlight(params);
+                break;
+            case "redraw":
+                renderGame(null, false);
                 break;
         }
     }
@@ -315,14 +329,16 @@ public class ClientUI {
 
     public void renderGame(ArrayList<ChessPosition> spotsToHighlight, boolean isPlayer) {
         String message = "";
+        ChessGame.TeamColor color = commandHandler.getTeamColor();
         if (isPlayer) {
             message = String.format("%nPlaying as player %s", commandHandler.getTeamColor());
         } else {
             message = String.format("%nObserving game");
+            color = ChessGame.TeamColor.WHITE;
         }
         System.out.print(ClientGuiMap.renderGame(
                 commandHandler.getCurrentGame(),
-                commandHandler.getTeamColor(),
+                color,
                 message,
                 spotsToHighlight));
     }

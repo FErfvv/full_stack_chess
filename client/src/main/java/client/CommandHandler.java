@@ -59,6 +59,10 @@ public class CommandHandler {
         authData = facade.register(params);
     }
 
+    public boolean isObserving() {
+        return isObserving;
+    }
+
     public void login(String[] params) throws BasicResponseException {
         authData = facade.login(params);
     }

@@ -87,8 +87,11 @@ public class ClientGuiMap {
         return String.format("""
                         %sleave%s - the game
                         %shelp%s - with possible commands
-                        %shighlight <POSITION>%s - legal moves (ex: highlight d7)%s
+                        %shighlight <POSITION>%s - legal moves (ex: highlight d7)
+                        %sredraw%s - the chess board%s
                         """,
+                EscapeSequences.SET_TEXT_COLOR_GREEN,
+                EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
                 EscapeSequences.SET_TEXT_COLOR_GREEN,
                 EscapeSequences.SET_TEXT_COLOR_LIGHT_GREY,
                 EscapeSequences.SET_TEXT_COLOR_GREEN,
