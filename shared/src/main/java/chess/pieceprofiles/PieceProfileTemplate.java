@@ -36,7 +36,8 @@ public class PieceProfileTemplate {
                 myMoves.add(new ChessMove(myPosition, targetPos, null));
                 break;
             } else if (checkTracker != null && checkTracker.getKingFuturePos().contains(targetPos) ||
-                    (board.getPiece(myPosition).getPieceType() == ChessPiece.PieceType.KING && board.getPiece(targetPos).getTeamColor() != board.getPiece(myPosition).getTeamColor())) {
+                    (board.getPiece(myPosition).getPieceType() == ChessPiece.PieceType.KING &&
+                            board.getPiece(targetPos).getTeamColor() != board.getPiece(myPosition).getTeamColor())) {
                 myMoves.add(new ChessMove(myPosition, targetPos, null));
                 break;
             } else {
